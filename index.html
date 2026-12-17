@@ -400,6 +400,7 @@ const SUBJECTS = {
   "علوم": {label:"العلوم", grade:"الصف الثالث الإعدادي", title:"كويز العلوم", bank:()=>BANK},
   "arabic": {label:"اللغة العربية", grade:"الصف الثالث الإعدادي", title:"كويز اللغة العربية",
              bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : []),
+             allView:true,
              practicals:()=> (typeof BANK_AR !== "undefined" ? BANK_AR.filter(x=>x.type === "practical" || x.practical === true) : [])}
 };
 const DEFAULT_SUBJECT = /arabic/i.test(location.hostname + location.pathname) ? "arabic" : "علوم";
@@ -603,7 +604,10 @@ function renderAllQuestions(){
     });
   });
 }
-if($("allBtn")) $("allBtn").onclick = ()=>{ sndTap(); renderAllQuestions(); show("scAll"); };
+if($("allBtn")){
+  if(SUBJ.allView){ $("allBtn").onclick = ()=>{ sndTap(); renderAllQuestions(); show("scAll"); }; }
+  else { $("allBtn").style.display = "none"; }   // عرض كل الأسئلة للمادة اللي مفعّلة ليها بس
+}
 if($("allBack")) $("allBack").onclick = ()=>{ sndTap(); show("scStart"); };
 
 /* ================= بدء المحاولة ================= */
