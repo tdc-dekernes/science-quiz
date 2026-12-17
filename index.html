@@ -174,7 +174,7 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
         <small>الاسم بيظهر على الشهادة في آخر الكويز.</small>
       </div>
       <button class="btn btn-main" id="startBtn">ابدأ الكويز</button>
-      <p class="hint">البنك فيه <b id="bankCount">70</b> سؤال، وكل محاولة بتجيب ٢٠ سؤال بترتيب واختيارات عشوائية.</p>
+      <p class="hint">أسئلة النماذج الاسترشادية لمادة العلوم، وكل محاولة بتجيب ٢٠ سؤال عشوائي.</p>
     </div>
     <footer><b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>أسئلة وإجابات من مذكرة العلوم — الصف الثالث الإعدادي</footer>
   </section>
@@ -553,7 +553,7 @@ function confetti(){
 }
 
 /* ================= تهيئة ================= */
-$("bankCount").textContent = ar(BANK.length);
+
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if($("scResult").classList.contains("on")) drawCert(); });
 </script>
 </body>
