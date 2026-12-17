@@ -744,6 +744,7 @@ const DEPT_LOGO_SRC = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAA
 const deptLogo = new Image();
 deptLogo.src = DEPT_LOGO_SRC;
 document.getElementById("hdrLogo").src = DEPT_LOGO_SRC;
+const sealEl=document.getElementById("sealLogo"); if(sealEl) sealEl.style.backgroundImage="url("+DEPT_LOGO_SRC+")";
 
 function drawCert(done){
   const cv = $("certCanvas"), ctx = cv.getContext("2d");
