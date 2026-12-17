@@ -479,8 +479,7 @@ function applyConfig(){
     const bd = document.querySelector(".hero .badge"); if(bd) bd.textContent = TERM + " " + TERM_YEAR;
     const hintEl = document.querySelector("#scStart .hint");
     if(hintEl) hintEl.textContent = "أسئلة النماذج الاسترشادية لمادة " + SUBJ.label + "، وكل محاولة بتجيب ٢٠ سؤال عشوائي.";
-    const fts = document.querySelectorAll("footer");
-    if(fts.length) fts[fts.length-1].innerHTML = "<b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>" + SUBJ.label + " — " + SUBJ.grade + " — " + TERM;
+    document.querySelectorAll("footer").forEach(f=>{ f.innerHTML = "<b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>" + SUBJ.label + " — " + SUBJ.grade + " — " + TERM; });;
   }catch(e){ console.error("applyConfig:", e); }
 }
 try{ const sl=$("sealLogo"); if(sl && typeof DEPT_LOGO_SRC === "string") sl.style.backgroundImage = "url('" + DEPT_LOGO_SRC + "')"; }catch(e){}
