@@ -239,8 +239,15 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
   <footer><b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>العلوم — الصف الثالث الإعدادي — الفصل الدراسي الأول</footer>
 </div>
 <div id="confetti"></div>
+<style>
+.essay{width:100%;box-sizing:border-box;min-height:130px;padding:14px 16px;border-radius:16px;border:2px solid #D9E8E3;background:#FFFDF7;font-family:inherit;font-size:17px;line-height:1.9;color:#123;resize:vertical;direction:rtl}
+.essay:focus{outline:none;border-color:#12A594;box-shadow:0 0 0 3px rgba(18,165,148,.15)}
+.rev.essay{border-color:#E6DCC4;background:#FBF7EC}
+.tag.es{background:#F5C542;color:#4A3706}
+</style>
 <script src="qr.js"></script>
 <script src="questions.js"></script>
+<script src="questions-arabic.js"></script>
 <script>
 /* ================= إعدادات ================= */
 const PER_ATTEMPT = 20;
@@ -251,7 +258,9 @@ const $ = (id)=>document.getElementById(id);
 /* ================= إعدادات المادة (متعدد المواد) ================= */
 const QS = new URLSearchParams(location.search);
 const SUBJECTS = {
-  "علوم": {label:"العلوم", grade:"الصف الثالث الإعدادي", title:"كويز العلوم", bank:()=>BANK}
+  "علوم": {label:"العلوم", grade:"الصف الثالث الإعدادي", title:"كويز العلوم", bank:()=>BANK},
+  "arabic": {label:"اللغة العربية", grade:"الصف الثالث الإعدادي", title:"كويز اللغة العربية",
+             bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : [])}
 };
 const SUBJECT_KEY = SUBJECTS[QS.get("subject")] ? QS.get("subject") : "علوم";
 const SUBJ = SUBJECTS[SUBJECT_KEY];
@@ -260,7 +269,7 @@ const TERM = QS.get("term") === "2" ? TERMS[1] : TERMS[0];
 const TERM_YEAR = "٢٠٢٦ / ٢٠٢٧";
 
 /* ================= إرسال النتيجة لقاعدة البيانات (جوجل شيت) ================= */
-const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbwAI9ci3hwPfHK8UkBnBywiJGErUO_AQr8hUqpaC68ShHigoFd_Y3JctJk_4Nr0rwKU/exec";
+const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxT5Gafpww9DaOVzIuGZbuHqrD6wsFXF5JPeBKMtkLtatv3Myjewx58OdKEIbEYM5zy/exec";
 let attemptId = "";
 function newAttemptId(){
   return "att-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
@@ -295,11 +304,19 @@ function sendResult(tag){
   try{
     if(!attemptId || !attempt.length) return;
     const p = basePayload("finish");
+    const t = mcqTotal || attempt.length;
     p.correct = correct;
-    p.total = attempt.length;
-    p.pct = Math.round(correct/attempt.length*100);
+    p.total = t;
+    p.pct = Math.round(correct/t*100);
     p.passed = p.pct >= PASS_PCT;
-    p.answers = picks.map((pk,i)=>({n:i+1, ok: pk.ok ? 1 : 0, s: pk.s || "", t: (pk.q || "").slice(0,180)}));
+    p.answers = picks.map((pk,i)=>({
+      n: i+1,
+      type: pk.type || "mcq",
+      ok: pk.type === "essay" ? null : (pk.ok ? 1 : 0),
+      s: pk.s || "",
+      t: (pk.q || "").slice(0,180),
+      a: pk.type === "essay" ? String(pk.answer || "").slice(0,600) : ""
+    }));
     const body = JSON.stringify(p);
     post(body).then((ok)=>{ if(!ok) queueResult(body); });
   }catch(e){ console.error("finish submit:", e); }
@@ -326,6 +343,8 @@ let correct = 0;
 let answered = false;
 let sel = -1;            // الاختيار الحالي (قابل للتغيير لحد ما يدوس السؤال التالي)
 let picks = [];         // اختيار الطالب لكل سؤال
+let mcqTotal = 0;       // عدد أسئلة الاختيار من متعدد (المقالي مش بيتحسب في الدرجة)
+let essayText = "";
 let muted = localStorage.getItem("sci-muted")==="1";
 let audioCtx = null;
 
@@ -350,6 +369,21 @@ function tone(freq, dur, when, type){
 }
 const sndWin  = ()=>{tone(523,.14,0); tone(659,.14,.13); tone(784,.14,.26); tone(1046,.3,.39);};
 const sndTap  = ()=>{tone(420,.05,0,"square");};
+
+/* ================= ضبط نصوص الصفحة على المادة ================= */
+function applyConfig(){
+  try{
+    document.title = SUBJ.title + " — " + SUBJ.grade;
+    const hs = document.querySelector(".ht span");
+    if(hs) hs.textContent = "كويز مادة " + SUBJ.label + " — " + SUBJ.grade;
+    const h1 = document.querySelector(".hero h1"); if(h1) h1.textContent = SUBJ.title;
+    const hp = document.querySelector(".hero p"); if(hp) hp.textContent = SUBJ.grade + " — من مذكرة النماذج الاسترشادية";
+    const bd = document.querySelector(".hero .badge"); if(bd) bd.textContent = TERM + " " + TERM_YEAR;
+    const fts = document.querySelectorAll("footer");
+    if(fts.length) fts[fts.length-1].innerHTML = "<b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>" + SUBJ.label + " — " + SUBJ.grade + " — " + TERM;
+  }catch(e){ console.error("applyConfig:", e); }
+}
+applyConfig();
 
 $("muteBtn").textContent = muted ? "🔇" : "🔊";
 $("muteBtn").onclick = ()=>{
@@ -380,12 +414,13 @@ function pickQuestions(){
     const q = SUBJ.bank()[i];
     const opts = q.o.map((t,j)=>({t, ok: j===q.a}));
     shuffle(opts);
-    return {q:q.q, s:q.s, e:q.e, opts};
+    return {q:q.q, s:q.s, e:q.e, type: q.type === "essay" ? "essay" : "mcq", opts};
   });
 }
 
 function startQuiz(){
   attempt = pickQuestions();
+  mcqTotal = attempt.filter(q=>q.type !== "essay").length;
   idx = 0; correct = 0; picks = [];
   attemptId = newAttemptId();
   sendStart();
@@ -410,6 +445,22 @@ function renderQuestion(){
 
   const box = $("qOpts");
   box.innerHTML = "";
+  essayText = "";
+  if(item.type === "essay"){
+    $("qTag").textContent = item.s + " — سؤال مقالي";
+    const ta = document.createElement("textarea");
+    ta.className = "essay";
+    ta.id = "essayBox";
+    ta.placeholder = "اكتب إجابتك هنا...";
+    ta.rows = 5;
+    ta.oninput = ()=>{
+      essayText = ta.value;
+      if(ta.value.trim()){ $("nextBtn").style.display = "block"; $("pickHint").style.display = "none"; }
+    };
+    box.appendChild(ta);
+    $("nextBtn").style.display = "none";
+    return;
+  }
   item.opts.forEach((o,i)=>{
     const b = document.createElement("button");
     b.className = "opt";
@@ -435,13 +486,20 @@ function choose(i, btn){
 
 $("nextBtn").onclick = ()=>{
   sndTap();
-  if(sel < 0){ $("pickHint").style.display = "block"; return; }
-  answered = true;
   const item = attempt[idx];
-  const rightIdx = item.opts.findIndex(o=>o.ok);
-  const ok = sel === rightIdx;
-  picks.push({q:item.q, s:item.s, picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e});
-  if(ok) correct++;
+  if(item.type === "essay"){
+    const txt = (($("essayBox") && $("essayBox").value) || "").trim();
+    if(!txt){ $("pickHint").style.display = "block"; return; }
+    answered = true;
+    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e});
+  } else {
+    if(sel < 0){ $("pickHint").style.display = "block"; return; }
+    answered = true;
+    const rightIdx = item.opts.findIndex(o=>o.ok);
+    const ok = sel === rightIdx;
+    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e});
+    if(ok) correct++;
+  }
   $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
   if(idx === attempt.length-1){ finish(); return; }
   idx++; renderQuestion();
@@ -449,7 +507,7 @@ $("nextBtn").onclick = ()=>{
 
 /* ================= النتيجة ================= */
 function finish(){
-  const total = attempt.length;
+  const total = mcqTotal || attempt.length;
   const pct = Math.round(correct/total*100);
   const passed = pct >= PASS_PCT;
   $("rPct").textContent = ar(pct)+"%";
@@ -466,15 +524,31 @@ function finish(){
 
   const rv = $("review");
   rv.innerHTML = "<h3>مراجعة الأسئلة — الإجابات والشرح</h3>";
-  const wrongCount = picks.filter(p=>!p.ok).length;
+  const wrongCount = picks.filter(p=>p.type !== "essay" && !p.ok).length;
+  const essayCount = picks.filter(p=>p.type === "essay").length;
   const sum = document.createElement("p");
   sum.className = "revsum";
-  sum.textContent = wrongCount === 0
-    ? "كل الإجابات صح — مفيش حاجة تراجعها."
-    : "غلطت في " + ar(wrongCount) + " سؤال من " + ar(picks.length) + ". الأسئلة الغلط وإجاباتها الصح وشرحها تحت.";
+  const mcqCount = picks.length - essayCount;
+  sum.textContent = (wrongCount === 0
+    ? "كل إجابات الاختيار صح."
+    : "غلطت في " + ar(wrongCount) + " سؤال اختيار من " + ar(mcqCount) + ".")
+    + (essayCount ? " وفيه " + ar(essayCount) + " سؤال مقالي تحت بإجابتك والإجابة النموذجية للمقارنة (المقالي مش داخل في الدرجة)." : "")
+    + (wrongCount ? " الأسئلة الغلط وإجاباتها الصح وشرحها تحت." : "");
   rv.appendChild(sum);
   picks.forEach((p,i)=>{
     const d = document.createElement("div");
+    if(p.type === "essay"){
+      d.className = "rev essay";
+      const qs = document.createElement("span"); qs.className="q"; qs.textContent = ar(i+1)+". "+p.q;
+      const tg = document.createElement("span"); tg.className = "tag es"; tg.textContent = "مقالي — مش داخل في الدرجة";
+      d.appendChild(qs); d.appendChild(tg);
+      const mine = document.createElement("div"); mine.className="w"; mine.textContent = "إجابتك: " + p.answer;
+      d.appendChild(mine);
+      const model = document.createElement("div"); model.className="a"; model.textContent = "الإجابة النموذجية: " + (p.e || "—");
+      d.appendChild(model);
+      $("review").appendChild(d);
+      return;
+    }
     d.className = "rev" + (p.ok ? "" : " bad");
     const qs = document.createElement("span"); qs.className="q"; qs.textContent = ar(i+1)+". "+p.q;
     const tg = document.createElement("span"); tg.className = "tag " + (p.ok?"ok":"no"); tg.textContent = p.ok ? "✓ صح" : "✗ غلط";
@@ -636,7 +710,7 @@ function drawCert(done){
     ctx.fillStyle = "#F5C542"; roundRect(ctx, bx, by, bw, bh, 46); ctx.fill();
     ctx.fillStyle = "#4A3706";
     ctx.font = "800 38px 'Noto Kufi Arabic', Tahoma, sans-serif";
-    ctx.fillText("النتيجة " + ar(correct) + " من " + ar(attempt.length) + " — " + ar(pct) + "%", W/2, by + bh/2 + 2);
+    ctx.fillText("النتيجة " + ar(correct) + " من " + ar(mcqTotal || attempt.length) + " — " + ar(pct) + "%", W/2, by + bh/2 + 2);
 
     // شريط تنبيه واضح داخل الصورة نفسها
     const nw2 = 960, nh2 = 44, nx2 = W/2 - nw2/2, ny2 = by + bh + 16;
@@ -748,7 +822,14 @@ $("certPdfBtn").onclick = ()=>{
 };
 
 $("againBtn").onclick = ()=>{ sndTap(); startQuiz(); };
-$("startBtn").onclick = ()=>startQuiz();
+$("startBtn").onclick = ()=>{
+  if(!SUBJ.bank().length){
+    const h = document.querySelector(".card .hint");
+    if(h) h.textContent = "أسئلة مادة " + SUBJ.label + " لسه بتتجهّز — جرّب تاني بعد شوية.";
+    return;
+  }
+  startQuiz();
+};
 
 /* ================= احتفال ================= */
 function confetti(){
