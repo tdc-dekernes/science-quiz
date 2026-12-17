@@ -449,10 +449,11 @@ function sendResult(tag){
   try{
     if(!attemptId || !attempt.length) return;
     const p = basePayload("finish");
-    const t = scoredCount();
-    p.correct = correct;
+    const t = resultSnap ? resultSnap.total : scoredCount();
+    const c = resultSnap ? resultSnap.correct : correct;
+    p.correct = c;
     p.total = t;
-    p.pct = Math.round(correct/t*100);
+    p.pct = t ? Math.round(c/t*100) : 0;
     p.passed = p.pct >= PASS_PCT;
     p.answers = picks.map((pk,i)=>({
       n: i+1,
@@ -695,6 +696,7 @@ function resetResultDom(){
     $("rMsg").textContent = ""; $("rMsg").className = "rmsg";
     $("rSub").textContent = "";
     $("ring").style.background = "conic-gradient(var(--sand) 0deg, var(--sand) 0deg)";
+    document.querySelectorAll('.stats .essayStat').forEach(n=>{ if(n.parentNode) n.parentNode.removeChild(n); });
     const es = $("rEssay"); if(es && es.parentNode) es.parentNode.removeChild(es);
     $("review").innerHTML = "";
   }catch(e){ console.error("resetResultDom:", e); }
@@ -816,37 +818,38 @@ $("nextBtn").onclick = ()=>{
 /* ================= النتيجة ================= */
 function finish(){
   if(resultSnap) return;                       // النتيجة تتحسب مرة واحدة للمحاولة الواحدة
-  const total = scoredCount();
+  const mcqPicks = picks.filter(p=>p.type === "mcq");                  // الأسئلة اللي اتصححت فعلًا
+  const total = mcqPicks.length || mcqTotal || attempt.length;
+  const correctNow = mcqPicks.filter(p=>p.ok).length;                  // الدرجة من الإجابات المسجّلة نفسها، مش من عدّاد منفصل
+  correct = correctNow;
   const attemptLen = attempt.length;
   const essayN = picks.filter(p=>p.type === "essay").length;
-  const pct = total ? Math.round(correct/total*100) : 0;
+  const pct = total ? Math.round(correctNow/total*100) : 0;
   const passed = total > 0 && pct >= PASS_PCT;
-  resultSnap = {correct: correct, total: total, attemptLen: attemptLen, essayN: essayN, pct: pct, passed: passed};
-  $("rPct").textContent = ar(pct)+"%";
-  $("rCorrect").textContent = ar(correct);
-  $("rWrong").textContent = ar(total-correct);
-  $("rTotal").textContent = ar(attemptLen);
-  // عدد المقالي: يظهر كإحصائية رابعة بس لو المحاولة فيها مقالي
+  resultSnap = {correct: correctNow, total: total, attemptLen: attemptLen, essayN: essayN, pct: pct, passed: passed};
+  $("rPct").textContent = ar(resultSnap.pct)+"%";
+  $("rCorrect").textContent = ar(resultSnap.correct);
+  $("rWrong").textContent = ar(resultSnap.total - resultSnap.correct);
+  $("rTotal").textContent = ar(resultSnap.attemptLen);
+  // عدد المقالي: إحصائية رابعة واحدة بس — بنشيل أي نسخة قديمة بالكامل قبل ما نضيف
   const statsBox = $("rTotal").parentNode.parentNode;
-  let essayStat = $("rEssay");
+  statsBox.querySelectorAll(".essayStat").forEach(n=>{ if(n.parentNode) n.parentNode.removeChild(n); });
   if(essayN){
-    if(!essayStat){
-      essayStat = document.createElement("div"); essayStat.className = "stat";
-      essayStat.innerHTML = '<b id="rEssay">0</b><span>سؤال مقالي</span>';
-      statsBox.insertBefore(essayStat, $("rTotal").parentNode);
-    }
+    const es = document.createElement("div"); es.className = "stat essayStat";
+    es.innerHTML = '<b id="rEssay">0</b><span>سؤال مقالي</span>';
+    statsBox.insertBefore(es, $("rTotal").parentNode);
     $("rEssay").textContent = ar(essayN);
-  } else if(essayStat){ essayStat.parentNode.removeChild(essayStat); }
-  $("rMsg").textContent = passed ? "مبروك لقد نجحت" : "محاولة كويسة، جرّب تاني";
-  $("rMsg").className = "rmsg" + (passed?"":" fail");
-  const comp = essayN
-    ? "المحاولة كانت " + ar(attemptLen) + " سؤال: " + ar(total) + " اختيار من متعدد (داخلين في الدرجة) + " + ar(essayN) + " مقالي بيتقارنوا بالإجابة النموذجية. "
+  }
+  $("rMsg").textContent = resultSnap.passed ? "مبروك لقد نجحت" : "محاولة كويسة، جرّب تاني";
+  $("rMsg").className = "rmsg" + (resultSnap.passed?"":" fail");
+  const comp = resultSnap.essayN
+    ? "المحاولة كانت " + ar(resultSnap.attemptLen) + " سؤال: " + ar(resultSnap.total) + " اختيار من متعدد (داخلين في الدرجة) + " + ar(resultSnap.essayN) + " مقالي بيتقارنوا بالإجابة النموذجية. "
     : "";
-  $("rSub").textContent = comp + (passed
-    ? "شغلك صح في " + ar(correct) + " سؤال من " + ar(total) + " — " + ar(pct) + "%. الشهادة جاهزة تحت."
-    : "جاوبت صح " + ar(correct) + " من " + ar(total) + " — " + ar(pct) + "%. راجع الأسئلة اللي تحت وجرّب محاولة جديدة.");
-  const deg = pct*3.6;
-  $("ring").style.background = "conic-gradient(" + (passed?"var(--turq2)":"var(--warn)") + " " + deg + "deg, var(--sand) " + deg + "deg)";
+  $("rSub").textContent = comp + (resultSnap.passed
+    ? "شغلك صح في " + ar(resultSnap.correct) + " سؤال من " + ar(resultSnap.total) + " — " + ar(resultSnap.pct) + "%. الشهادة جاهزة تحت."
+    : "جاوبت صح " + ar(resultSnap.correct) + " من " + ar(resultSnap.total) + " — " + ar(resultSnap.pct) + "%. راجع الأسئلة اللي تحت وجرّب محاولة جديدة.");
+  const deg = resultSnap.pct*3.6;
+  $("ring").style.background = "conic-gradient(" + (resultSnap.passed?"var(--turq2)":"var(--warn)") + " " + deg + "deg, var(--sand) " + deg + "deg)";
 
   const rv = $("review");
   rv.innerHTML = "<h3>مراجعة الأسئلة — الإجابات والشرح</h3>";
