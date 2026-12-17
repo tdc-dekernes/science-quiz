@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كويز العلوم — الصف الثالث الإعدادي | قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</title>
+<meta name="description" content="كويز تدريبي لمادة العلوم — الصف الثالث الإعدادي، الفصل الدراسي الأول. ٢٠ سؤال عشوائي كل محاولة، وتصحيح ومراجعة وشهادة في آخر الكويز.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="قسم التطوير التكنولوجي - إدارة دكرنس التعليمية">
+<meta property="og:title" content="كويز العلوم — الصف الثالث الإعدادي">
+<meta property="og:description" content="كويز تدريبي لمادة العلوم — الصف الثالث الإعدادي، الفصل الدراسي الأول. ٢٠ سؤال عشوائي كل محاولة، وتصحيح ومراجعة وشهادة في آخر الكويز.">
+<meta property="og:url" content="https://tdc-dekernes.github.io/science-quiz/">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0A5C50">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -473,6 +482,9 @@ const sndTap  = ()=>{tone(420,.05,0,"square");};
 function applyConfig(){
   try{
     document.title = SUBJ.title + " — " + SUBJ.grade;
+    const ogt=document.querySelector('meta[property="og:title"]'); if(ogt) ogt.setAttribute("content", SUBJ.title + " — " + SUBJ.grade);
+    const ogd=document.querySelector('meta[name="description"]'); if(ogd) ogd.setAttribute("content", "كويز تدريبي لمادة " + SUBJ.label + " — " + SUBJ.grade + "، ٢٠ سؤال عشوائي كل محاولة، وتصحيح ومراجعة وشهادة في آخر الكويز.");
+    
     const hs = document.querySelector(".ht span");
     if(hs) hs.textContent = "كويز مادة " + SUBJ.label + " — " + SUBJ.grade;
     const h1 = document.querySelector(".hero h1"); if(h1) h1.textContent = SUBJ.title;
