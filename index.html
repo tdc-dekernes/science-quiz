@@ -62,6 +62,8 @@ header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--turq2);display:inline-block}
 .chip.y i{background:var(--yellow)}
 .field{margin-top:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.row2{grid-template-columns:1fr}}
 .field label{display:block;font-size:14px;font-weight:700;color:var(--turq3);margin-bottom:7px}
 .field input{width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:16px;font-size:17px;
   font-family:inherit;background:#fff;color:var(--ink);outline:none;transition:.2s}
@@ -168,10 +170,17 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
       </div>
     </div>
     <div class="card">
-      <div class="field">
-        <label for="nameStart">اسم الطالب (اختياري — تقدر تكتبه بعد الكويز)</label>
-        <input id="nameStart" type="text" placeholder="اكتب اسمك هنا" autocomplete="off" maxlength="60">
-        <small>الاسم بيظهر على الشهادة في آخر الكويز.</small>
+      <div class="row2">
+        <div class="field">
+          <label for="nameStart">اسم الطالب (اختياري — تقدر تكتبه بعد الكويز)</label>
+          <input id="nameStart" type="text" placeholder="اكتب اسمك هنا" autocomplete="off" maxlength="60">
+          <small>الاسم بيظهر على الشهادة في آخر الكويز.</small>
+        </div>
+        <div class="field">
+          <label for="schoolStart">اسم المدرسة (اختياري)</label>
+          <input id="schoolStart" type="text" placeholder="اكتب اسم مدرستك" autocomplete="off" maxlength="60">
+          <small>بيظهر على الشهادة تحت اسمك.</small>
+        </div>
       </div>
       <button class="btn btn-main" id="startBtn">ابدأ الكويز</button>
       <p class="hint">أسئلة النماذج الاسترشادية لمادة العلوم، وكل محاولة بتجيب ٢٠ سؤال عشوائي.</p>
@@ -207,11 +216,18 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
         <div class="stat"><b id="rWrong">0</b><span>إجابة خاطئة</span></div>
         <div class="stat"><b id="rTotal">20</b><span>عدد الأسئلة</span></div>
       </div>
-      <div class="field">
-        <label for="nameCert">الاسم على الشهادة</label>
-        <input id="nameCert" type="text" placeholder="اكتب اسمك بالكامل" maxlength="60" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="nameCert">الاسم على الشهادة</label>
+          <input id="nameCert" type="text" placeholder="اكتب اسمك بالكامل" maxlength="60" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="schoolCert">اسم المدرسة على الشهادة</label>
+          <input id="schoolCert" type="text" placeholder="اكتب اسم مدرستك" maxlength="60" autocomplete="off">
+        </div>
       </div>
-      <button class="btn btn-yellow" id="certBtn">تحميل الشهادة كصورة</button>
+      <button class="btn btn-yellow" id="certBtn">تحميل الشهادة كصورة PNG</button>
+      <button class="btn btn-main" id="certPdfBtn">تحميل الشهادة PDF (A4)</button>
       <button class="btn btn-ghost" id="againBtn">محاولة جديدة</button>
     </div>
     <div class="certbox"><canvas id="certCanvas" width="1600" height="1131"></canvas>
@@ -222,6 +238,7 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
   <footer><b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>العلوم — الصف الثالث الإعدادي — الفصل الدراسي الأول</footer>
 </div>
 <div id="confetti"></div>
+<script src="qr.js"></script>
 <script src="questions.js"></script>
 <script>
 /* ================= إعدادات ================= */
@@ -392,6 +409,7 @@ function finish(){
 
   const nm = ($("nameStart").value||"").trim();
   $("nameCert").value = nm;
+  $("schoolCert").value = ($("schoolStart").value||"").trim();
   show("scResult");
   if(passed){ sndWin(); confetti(); } else { sndTap(); }
   drawCert();
@@ -413,10 +431,39 @@ function roundRect(ctx,x,y,w,h,r){
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
 
+const FB_PAGE_URL = "https://www.facebook.com/share/1MN9oLNfNB/";   // صفحة القسم على فيسبوك
+
+function drawQR(ctx, x, y, size){
+  // إطار أبيض بحواف دائرية + الكود جواه
+  const pad = 4;
+  ctx.save();
+  ctx.fillStyle = "#FFFFFF";
+  roundRect(ctx, x, y, size, size, 12); ctx.fill();
+  ctx.strokeStyle = "#E0CFA6"; ctx.lineWidth = 2;
+  roundRect(ctx, x, y, size, size, 12); ctx.stroke();
+  const qr = qrcode(0, "M");
+  qr.addData(FB_PAGE_URL);
+  qr.make();
+  const n = qr.getModuleCount();
+  const inner = size - pad*2;
+  const cell = Math.max(1, Math.floor(inner / n));
+  const used = cell * n;
+  const ox = x + pad + Math.floor((inner - used) / 2);
+  const oy = y + pad + Math.floor((inner - used) / 2);
+  ctx.fillStyle = "#0A5C50";
+  for(let r=0;r<n;r++){
+    for(let c=0;c<n;c++){
+      if(qr.isDark(r,c)) ctx.fillRect(ox + c*cell, oy + r*cell, cell, cell);
+    }
+  }
+  ctx.restore();
+}
+
 function drawCert(){
   const cv = $("certCanvas"), ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
   const name = ($("nameCert").value||"").trim() || "الطالب";
+  const school = ($("schoolCert").value||"").trim();
   const pct = Math.round(correct/attempt.length*100);
 
   ctx.direction = "rtl";
@@ -446,7 +493,7 @@ function drawCert(){
   function paint(img){
     let ty;
     if(img){
-      const s = 152, x = W/2 - s/2, y = 96;
+      const s = 140, x = W/2 - s/2, y = 92;
       ctx.save();
       ctx.beginPath(); ctx.arc(W/2, y+s/2, s/2, 0, Math.PI*2); ctx.closePath();
       ctx.fillStyle="#fff"; ctx.fill(); ctx.clip();
@@ -454,80 +501,145 @@ function drawCert(){
       ctx.restore();
       ctx.beginPath(); ctx.arc(W/2, y+s/2, s/2, 0, Math.PI*2);
       ctx.strokeStyle="#F5C542"; ctx.lineWidth=4; ctx.stroke();
-      ty = 302;
+      ty = 292;
     } else { ty = 200; }
 
     ctx.fillStyle = "#0A5C50";
-    ctx.font = "700 33px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.font = "700 32px 'Noto Kufi Arabic', Tahoma, sans-serif";
     ctx.fillText("قسم التطوير التكنولوجي - إدارة دكرنس التعليمية", W/2, ty);
 
     ctx.fillStyle = "#0E7C6B";
-    ctx.font = "800 80px 'Noto Kufi Arabic', Tahoma, sans-serif";
-    ctx.fillText("شهادة نجاح", W/2, ty + 92);
+    ctx.font = "800 74px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.fillText("شهادة نجاح", W/2, ty + 78);
 
     ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(W/2-180, ty + 152); ctx.lineTo(W/2+180, ty + 152); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W/2-170, ty + 136); ctx.lineTo(W/2+170, ty + 136); ctx.stroke();
 
     ctx.fillStyle = "#3A554F";
-    ctx.font = "400 33px 'Noto Naskh Arabic', Tahoma, serif";
-    ctx.fillText("تشهد إدارة القسم بأن الطالب", W/2, ty + 216);
+    ctx.font = "400 30px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.fillText("تشهد إدارة القسم بأن الطالب", W/2, ty + 180);
 
-    let fs = 66;
+    let fs = 62;
     ctx.fillStyle = "#0A5C50";
     ctx.font = "800 "+fs+"px 'Noto Kufi Arabic', Tahoma, sans-serif";
-    while(ctx.measureText(name).width > W-460 && fs > 30){ fs -= 3; ctx.font = "800 "+fs+"px 'Noto Kufi Arabic', Tahoma, sans-serif"; }
-    ctx.fillText(name, W/2, ty + 300);
+    while(ctx.measureText(name).width > W-460 && fs > 28){ fs -= 3; ctx.font = "800 "+fs+"px 'Noto Kufi Arabic', Tahoma, sans-serif"; }
+    ctx.fillText(name, W/2, ty + 246);
 
-    const nw = Math.max(560, Math.min(ctx.measureText(name).width + 160, W-380));
+    const nw = Math.max(520, Math.min(ctx.measureText(name).width + 150, W-380));
     ctx.strokeStyle = "#D9C9A3"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(W/2-nw/2, ty + 344); ctx.lineTo(W/2+nw/2, ty + 344); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W/2-nw/2, ty + 288); ctx.lineTo(W/2+nw/2, ty + 288); ctx.stroke();
+
+    if(school){
+      let sf = 31;
+      ctx.fillStyle = "#0A5C50";
+      ctx.font = "600 "+sf+"px 'Noto Naskh Arabic', Tahoma, serif";
+      const txt = "المدرسة: " + school;
+      while(ctx.measureText(txt).width > W-560 && sf > 20){ sf -= 1; ctx.font = "600 "+sf+"px 'Noto Naskh Arabic', Tahoma, serif"; }
+      ctx.fillText(txt, W/2, ty + 330);
+    }
 
     ctx.fillStyle = "#3A554F";
-    ctx.font = "400 33px 'Noto Naskh Arabic', Tahoma, serif";
-    ctx.fillText("قد اجتاز كويز مادة العلوم للصف الثالث الإعدادي", W/2, ty + 404);
-    ctx.fillText("الفصل الدراسي الأول ٢٠٢٦ / ٢٠٢٧", W/2, ty + 452);
+    ctx.font = "400 30px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.fillText("قد اجتاز كويز مادة العلوم للصف الثالث الإعدادي", W/2, ty + 374);
+    ctx.fillText("الفصل الدراسي الأول ٢٠٢٦ / ٢٠٢٧", W/2, ty + 412);
 
-    const bw = 380, bh = 100, bx = W/2-bw/2, by = ty + 500;
-    ctx.fillStyle = "#F5C542"; roundRect(ctx, bx, by, bw, bh, 50); ctx.fill();
+    const bw = 360, bh = 92, bx = W/2-bw/2, by = ty + 452;
+    ctx.fillStyle = "#F5C542"; roundRect(ctx, bx, by, bw, bh, 46); ctx.fill();
     ctx.fillStyle = "#4A3706";
-    ctx.font = "800 48px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.font = "800 44px 'Noto Kufi Arabic', Tahoma, sans-serif";
     ctx.fillText("النتيجة " + ar(pct) + "%", W/2, by + bh/2 + 2);
 
     // شريط تنبيه واضح داخل الصورة نفسها
-    const nw2 = 960, nh2 = 46, nx2 = W/2 - nw2/2, ny2 = by + bh + 16;
-    ctx.fillStyle = "#FBF3DC"; roundRect(ctx, nx2, ny2, nw2, nh2, 14); ctx.fill();
-    ctx.strokeStyle = "#DECBA0"; ctx.lineWidth = 2; roundRect(ctx, nx2, ny2, nw2, nh2, 14); ctx.stroke();
+    const nw2 = 960, nh2 = 44, nx2 = W/2 - nw2/2, ny2 = by + bh + 16;
+    ctx.fillStyle = "#FBF3DC"; roundRect(ctx, nx2, ny2, nw2, nh2, 12); ctx.fill();
+    ctx.strokeStyle = "#DECBA0"; ctx.lineWidth = 2; roundRect(ctx, nx2, ny2, nw2, nh2, 12); ctx.stroke();
     ctx.fillStyle = "#7A5B12";
-    ctx.font = "700 30px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.font = "700 27px 'Noto Kufi Arabic', Tahoma, sans-serif";
     ctx.fillText("نتيجة تدريبية غير رسمية — لا تُعد شهادة معتمدة", W/2, ny2 + nh2/2 + 2);
 
-    const by2 = H - 104;
+    // التذييل: كود QR يسار وتحته اسم الصفحة + التاريخ يمين
+    const fy = ny2 + nh2 + 16;
     ctx.strokeStyle = "#E6DCC4"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(180, by2 - 40); ctx.lineTo(W-180, by2 - 40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(180, fy); ctx.lineTo(W-180, fy); ctx.stroke();
+
+    const qs = 108, qx = 120, qy = fy + 6;
+    drawQR(ctx, qx, qy, qs);
 
     ctx.fillStyle = "#5E7A74";
-    ctx.font = "400 28px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.font = "400 20px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.fillText("صفحة القسم على فيسبوك", qx + qs/2, qy + qs + 16);
+
     ctx.textAlign = "right";
-    ctx.fillText("التاريخ: " + today(), W-190, by2);
-    ctx.textAlign = "left";
-    ctx.fillText("قسم التطوير التكنولوجي", 190, by2);
+    ctx.font = "400 26px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.fillText("التاريخ: " + today(), W-150, qy + qs/2);
     ctx.textAlign = "center";
   }
 }
 
+function certFileName(ext){
+  const name = ($("nameCert").value||"").trim() || "الطالب";
+  return "شهادة-" + name.replace(/\s+/g,"-") + "." + ext;
+}
+
+function saveBlob(blob, filename){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+/* PDF بحجم A4 أفقي، صورة واحدة على الصفحة كلها */
+function buildPDF(jpeg, iw, ih){
+  const PW = 841.89, PH = 595.28;
+  const parts = []; let len = 0;
+  const push = (u)=>{
+    if(typeof u === "string"){
+      const b = new Uint8Array(u.length);
+      for(let i=0;i<u.length;i++) b[i] = u.charCodeAt(i) & 0xff;
+      parts.push(b); len += b.length;
+    } else { parts.push(u); len += u.length; }
+  };
+  const offs = {};
+  push("%PDF-1.4\n");
+  offs[1] = len; push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  offs[2] = len; push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  offs[3] = len; push("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PW+" "+PH+"] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
+  offs[4] = len;
+  push("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+iw+" /Height "+ih+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");
+  push(jpeg);
+  push("\nendstream\nendobj\n");
+  const content = "q "+PW+" 0 0 "+PH+" 0 0 cm /Im0 Do Q";
+  offs[5] = len;
+  push("5 0 obj\n<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream\nendobj\n");
+  const xref = len;
+  push("xref\n0 6\n0000000000 65535 f \n");
+  for(let i=1;i<=5;i++) push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
+  push("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+  const total = new Uint8Array(len); let at = 0;
+  for(const part of parts){ total.set(part, at); at += part.length; }
+  return total;
+}
+
 $("nameCert").oninput = ()=>{ clearTimeout(window.__ct); window.__ct = setTimeout(drawCert, 250); };
+$("schoolCert").oninput = ()=>{ clearTimeout(window.__ct); window.__ct = setTimeout(drawCert, 250); };
 
 $("certBtn").onclick = ()=>{
   sndTap();
+  drawCert();
+  $("certCanvas").toBlob((blob)=>{ saveBlob(blob, certFileName("png")); }, "image/png");
+};
+
+$("certPdfBtn").onclick = ()=>{
+  sndTap();
+  drawCert();
   const cv = $("certCanvas");
-  const name = ($("nameCert").value||"").trim() || "الطالب";
-  cv.toBlob((blob)=>{
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "شهادة-" + name.replace(/\s+/g,"-") + ".png";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-  }, "image/png");
+  const jpeg = cv.toDataURL("image/jpeg", 0.94).split(",")[1];
+  const bin = atob(jpeg);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  const pdf = buildPDF(bytes, cv.width, cv.height);
+  saveBlob(new Blob([pdf], {type:"application/pdf"}), certFileName("pdf"));
 };
 
 $("againBtn").onclick = ()=>{ sndTap(); startQuiz(); };
