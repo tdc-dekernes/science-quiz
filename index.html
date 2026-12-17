@@ -153,6 +153,20 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
 .prov{margin:14px 0 0;padding:11px 14px;border-radius:14px;background:#FFF6DF;border:1px solid #EFD79A;color:#7A5A12;font-size:13px;line-height:1.75;font-weight:700;text-align:center}
 .stim{background:#F7FBF9;border:1px solid #CFE6DF;border-right:6px solid var(--turq2);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15.5px;line-height:1.95;color:var(--ink);white-space:pre-wrap}
 .revstim{margin:4px 0 8px;font-size:15px;background:#F3FAF7}
+.btn-ghost{background:#fff;color:var(--turq3);border:1.5px solid var(--turq2);margin-top:10px}
+.allbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.alltitle{font-size:19px;margin:0;color:var(--turq3);flex:1}
+.allbar .allback{margin:0;padding:8px 14px;font-size:13px;width:auto;flex:0 0 auto}
+.sech{font-size:16px;margin:20px 0 10px;color:var(--turq3);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.seccount{font-size:12px;font-weight:700;color:var(--muted);background:#F1F7F5;border-radius:999px;padding:3px 10px}
+.aq{border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:0 0 10px;background:#fff}
+.aqhead{display:flex;gap:8px;align-items:flex-start}
+.aqn{flex:0 0 auto;min-width:26px;height:26px;border-radius:8px;background:var(--sand);color:var(--turq3);font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;font-family:"Noto Kufi Arabic",sans-serif}
+.aqq{font-weight:700;font-size:15.5px;line-height:1.8}
+.aqo{margin-top:8px;font-size:14.5px;color:#3C5B55;line-height:1.9}
+.aqoi{margin:2px 0}
+.aq .tag{margin-top:8px;display:inline-block}
+.aqnote{margin-top:8px;background:#FFF6DF;border:1px solid #EFD79A;border-radius:10px;padding:9px 11px;color:#7A5A12;font-size:13px;line-height:1.75;font-weight:700}
 .refnote{background:#FFF6DF;border:1px solid #EFD79A;border-radius:12px;padding:11px 14px;margin:0 0 14px;color:#7A5A12;font-size:13.5px;line-height:1.8;font-weight:700}
 </style>
 <style>
@@ -291,10 +305,25 @@ header{background:linear-gradient(150deg,#06342D,#0E7C6B 58%,#14B29F);padding:13
         </div>
       </div>
       <button class="btn btn-main" id="startBtn">ابدأ الكويز</button>
+      <button class="btn btn-ghost" id="allBtn">كل الأسئلة (مرة واحدة)</button>
       <p class="hint">أسئلة النماذج الاسترشادية لمادة العلوم، وكل محاولة بتجيب ٢٠ سؤال عشوائي.</p>
       <p class="prov">نسخة مبدئية — الأسئلة لسه بتتراجع وبتتحدّث، والمحتوى ممكن يتغير قبل النسخة النهائية.</p>
     </div>
     <footer><b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>أسئلة وإجابات من مذكرة العلوم — الصف الثالث الإعدادي</footer>
+  </section>
+
+
+  <!-- ===== كل الأسئلة ===== -->
+  <section class="screen" id="scAll">
+    <div class="card">
+      <div class="allbar">
+        <h2 class="alltitle">كل الأسئلة</h2>
+        <span class="seccount" id="allCount"></span>
+        <button class="btn btn-ghost allback" id="allBack">رجوع</button>
+      </div>
+      <p class="hint">كل أسئلة البنك بترتيبها الأصلي، وكل نص ظاهر مرة واحدة وتحته أسئلته. الإجابات مش معروضة هنا.</p>
+      <div id="allWrap"></div>
+    </div>
   </section>
 
   <!-- ===== QUIZ ===== -->
@@ -371,7 +400,7 @@ const SUBJECTS = {
   "علوم": {label:"العلوم", grade:"الصف الثالث الإعدادي", title:"كويز العلوم", bank:()=>BANK},
   "arabic": {label:"اللغة العربية", grade:"الصف الثالث الإعدادي", title:"كويز اللغة العربية",
              bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : []),
-             practicals:()=> (typeof BANK_AR !== "undefined" ? BANK_AR.filter(x=>x.type === "practical") : [])}
+             practicals:()=> (typeof BANK_AR !== "undefined" ? BANK_AR.filter(x=>x.type === "practical" || x.practical === true) : [])}
 };
 const DEFAULT_SUBJECT = /arabic/i.test(location.hostname + location.pathname) ? "arabic" : "علوم";
 const SUBJECT_KEY = SUBJECTS[QS.get("subject")] ? QS.get("subject") : DEFAULT_SUBJECT;
@@ -517,11 +546,73 @@ function show(id){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+
+/* ================= كل الأسئلة في مكان واحد ================= */
+function allQuestionNode(q){
+  const d = document.createElement("div");
+  d.className = "aq";
+  const head = document.createElement("div");
+  head.className = "aqhead";
+  if(q.n){ const num = document.createElement("span"); num.className = "aqn"; num.textContent = ar(String(q.n)); head.appendChild(num); }
+  const txt = document.createElement("div"); txt.className = "aqq"; txt.textContent = q.q;
+  head.appendChild(txt); d.appendChild(head);
+  const tag = document.createElement("span");
+  if(isPractical(q)){ tag.className = "tag es"; tag.textContent = "خط عملي — مش داخل في الدرجة"; }
+  else if(isReference(q)){ tag.className = "tag es"; tag.textContent = "مرجعي — النص الأصلي مش مرفق، مش داخل في الدرجة"; }
+  else if(q.type === "essay"){ tag.className = "tag es"; tag.textContent = "مقالي — مش داخل في الدرجة"; }
+  else { tag.className = "tag ok"; tag.textContent = "اختيار من متعدد"; }
+  d.appendChild(tag);
+  if(isReference(q) && q.e){ const nt = document.createElement("div"); nt.className = "aqnote"; nt.textContent = q.e; d.appendChild(nt); }
+  if(q.o && q.o.length){
+    const ol = document.createElement("div"); ol.className = "aqo";
+    q.o.forEach((t,i)=>{ const li = document.createElement("div"); li.className = "aqoi"; li.textContent = LETTERS[i] + ") " + t; ol.appendChild(li); });
+    d.appendChild(ol);
+  }
+  return d;
+}
+function renderAllQuestions(){
+  const wrap = $("allWrap");
+  if(!wrap) return;
+  wrap.innerHTML = "";
+  const bank = SUBJ.bank().filter(q=>!q.omit);
+  $("allCount").textContent = ar(bank.length) + " سؤال";
+  const sections = [];
+  bank.forEach(q=>{
+    const key = q.s || "أسئلة";
+    let sec = sections.find(x=>x.key === key);
+    if(!sec){ sec = {key:key, items:[]}; sections.push(sec); }
+    sec.items.push(q);
+  });
+  sections.forEach(sec=>{
+    const h = document.createElement("h3");
+    h.className = "sech";
+    h.appendChild(document.createTextNode(sec.key));
+    const cnt = document.createElement("span"); cnt.className = "seccount"; cnt.textContent = ar(sec.items.length) + " سؤال";
+    h.appendChild(cnt);
+    wrap.appendChild(h);
+    let lastGid = null;
+    sec.items.forEach(q=>{
+      if(q.gid && q.gid !== lastGid){
+        const st = document.createElement("div");
+        st.className = "stim";
+        st.textContent = (q.gt ? q.gt + "\n\n" : "") + (q.stim || "");
+        wrap.appendChild(st);
+      }
+      lastGid = q.gid || null;
+      wrap.appendChild(allQuestionNode(q));
+    });
+  });
+}
+if($("allBtn")) $("allBtn").onclick = ()=>{ sndTap(); renderAllQuestions(); show("scAll"); };
+if($("allBack")) $("allBack").onclick = ()=>{ sndTap(); show("scStart"); };
+
 /* ================= بدء المحاولة ================= */
+function isPractical(q){ return q.type === "practical" || q.practical === true; }
+function isReference(q){ return q.type === "reference" || q.unscored === true || (q.type === "mcq" && (q.a === null || typeof q.a === "undefined")); }
 function qKey(q){ return String(q.q||"").replace(/[\s.،؟…]+/g,"").slice(0,60); }
 /* الوحدات: مجموعة (كل أسئلة نفس النص/السياق مع بعض وبترتيبها) أو سؤال مستقل */
 function buildUnits(){
-  const all = SUBJ.bank().filter(q=>q.type !== "practical" && !q.omit);   // omit: برة نطاق الكويز بطلب المستخدم
+  const all = SUBJ.bank().filter(q=>!isPractical(q) && !q.omit && !isReference(q));   // العملي والمرجعي برة أسئلة المحاولة
   const groups = new Map(), singles = [];
   all.forEach(q=>{
     const gid = q.gid ? String(q.gid) : "";
@@ -538,12 +629,12 @@ function buildUnits(){
 }
 function toAttemptItems(list){
   return list.map(q=>{
-    const isEssay = q.type === "essay";
-    const isRef = q.type === "reference";      // سؤال مرجعي: يتعرض في مكانه وبس، من غير تصحيح
+    const isEssay = q.type === "essay" && !isPractical(q);
+    const isRef = isReference(q);              // سؤال مرجعي: يتعرض في مكانه وبس، من غير تصحيح
     const opts = (isEssay ? [] : (q.o || []).map((t,j)=>({t, ok: !isRef && j===q.a})));
     if(!isEssay && !isRef) shuffle(opts);
     return {q:q.q, s:q.s, e:q.e || q.ma || "", type: isEssay ? "essay" : (isRef ? "reference" : "mcq"), opts,
-            note: q.note || "", gid: q.gid ? String(q.gid) : "", stim: q.stim || "", ord: Number(q.ord)||0};
+            note: q.note || "", gid: q.gid ? String(q.gid) : "", stim: q.stim || "", gt: q.gt || "", n: q.n || "", prop: q.proposed ? 1 : 0, ord: Number(q.ord)||0};
   });
 }
 function pickQuestions(){
@@ -666,18 +757,18 @@ $("nextBtn").onclick = ()=>{
   const item = attempt[idx];
   if(item.type === "reference"){
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, stim:item.stim});
+    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, stim:item.stim, prop:item.prop});
   } else if(item.type === "essay"){
     const txt = (($("essayBox") && $("essayBox").value) || "").trim();
     if(!txt){ $("pickHint").style.display = "block"; return; }
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, stim:item.stim});
+    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, stim:item.stim, prop:item.prop});
   } else {
     if(sel < 0){ $("pickHint").style.display = "block"; return; }
     answered = true;
     const rightIdx = item.opts.findIndex(o=>o.ok);
     const ok = sel === rightIdx;
-    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, stim:item.stim});
+    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, stim:item.stim, prop:item.prop});
     if(ok) correct++;
   }
   $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
@@ -753,7 +844,7 @@ function finish(){
     const tg = document.createElement("span"); tg.className = "tag " + (p.ok?"ok":"no"); tg.textContent = p.ok ? "✓ صح" : "✗ غلط";
     d.appendChild(qs); d.appendChild(tg);
     if(!p.ok){ const ws=document.createElement("div"); ws.className="w"; ws.textContent = "إجابتك: "+p.picked; d.appendChild(ws); }
-    const as = document.createElement("div"); as.className="a"; as.textContent = "الإجابة الصحيحة: "+p.right;
+    const as = document.createElement("div"); as.className="a"; as.textContent = "الإجابة الصحيحة: "+p.right + (p.prop ? " (إجابة مقترحة — مش إجابة رسمية)" : "");
     d.appendChild(as);
     if(p.e){ const es = document.createElement("div"); es.className="e"; es.textContent = p.e; d.appendChild(es); }
     rv.appendChild(d);
