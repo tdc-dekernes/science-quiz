@@ -521,7 +521,7 @@ function show(id){
 function qKey(q){ return String(q.q||"").replace(/[\s.،؟…]+/g,"").slice(0,60); }
 /* الوحدات: مجموعة (كل أسئلة نفس النص/السياق مع بعض وبترتيبها) أو سؤال مستقل */
 function buildUnits(){
-  const all = SUBJ.bank().filter(q=>q.type !== "practical");
+  const all = SUBJ.bank().filter(q=>q.type !== "practical" && !q.omit);   // omit: برة نطاق الكويز بطلب المستخدم
   const groups = new Map(), singles = [];
   all.forEach(q=>{
     const gid = q.gid ? String(q.gid) : "";
@@ -760,7 +760,7 @@ function finish(){
   });
 
   try{
-    const prac = (typeof SUBJ.practicals === "function") ? SUBJ.practicals() : [];
+    const prac = ((typeof SUBJ.practicals === "function") ? SUBJ.practicals() : []).filter(p=>!p.omit);
     if(prac.length){
       const h = document.createElement("h3");
       h.textContent = "المهارات الأدائية (مش بتتصحح آليًا)";
