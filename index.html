@@ -401,6 +401,7 @@ const SUBJECTS = {
   "arabic": {label:"اللغة العربية", grade:"الصف الثالث الإعدادي", title:"كويز اللغة العربية",
              bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : []),
              allView:true,
+             final:true,        // المادة دي خلصت: مفيش سطر «نسخة مبدئية»
              practicals:()=> (typeof BANK_AR !== "undefined" ? BANK_AR.filter(x=>x.type === "practical" || x.practical === true) : [])}
 };
 const DEFAULT_SUBJECT = /arabic/i.test(location.hostname + location.pathname) ? "arabic" : "علوم";
@@ -525,6 +526,8 @@ function applyConfig(){
     const h1 = document.querySelector(".hero h1"); if(h1) h1.textContent = SUBJ.title;
     const hp = document.querySelector(".hero p"); if(hp) hp.textContent = SUBJ.grade + " — من مذكرة النماذج الاسترشادية";
     const bd = document.querySelector(".hero .badge"); if(bd) bd.textContent = TERM + " " + TERM_YEAR;
+    const provEl = document.querySelector("#scStart .prov");
+    if(provEl) provEl.style.display = SUBJ.final ? "none" : "block";
     const hintEl = document.querySelector("#scStart .hint");
     if(hintEl) hintEl.textContent = "أسئلة النماذج الاسترشادية لمادة " + SUBJ.label + "، وكل محاولة بتجيب ٢٠ سؤال عشوائي.";
     document.querySelectorAll("footer").forEach(f=>{ f.innerHTML = "<b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>" + SUBJ.label + " — " + SUBJ.grade + " — " + TERM; });;
