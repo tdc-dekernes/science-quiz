@@ -118,6 +118,9 @@ header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq
 .ring div{position:relative;z-index:2;text-align:center}
 .ring b{display:block;font-family:"Noto Kufi Arabic",sans-serif;font-size:34px;color:var(--turq3);line-height:1.1}
 .ring small{font-size:13px;color:var(--muted)}
+.trainNote{max-width:340px;margin:10px auto 2px;background:#FBF3DC;border:1.5px solid #DECBA0;color:#7A5B12;
+  font-family:"Noto Kufi Arabic",sans-serif;font-weight:700;font-size:13px;line-height:1.6;
+  padding:8px 14px;border-radius:12px;text-align:center}
 .rmsg{font-family:"Noto Kufi Arabic",sans-serif;font-size:24px;font-weight:800;color:var(--turq);margin:12px 0 2px}
 .rmsg.fail{color:var(--warn)}
 .rsub{color:var(--muted);font-size:15.5px;margin:0}
@@ -204,6 +207,7 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
   <section class="screen" id="scResult">
     <div class="card result">
       <div class="ring" id="ring"><div><b id="rPct">0%</b><small>النتيجة</small></div></div>
+      <div class="trainNote">نتيجة تدريبية غير رسمية — لا تُعد شهادة معتمدة</div>
       <div class="rmsg" id="rMsg">مبروك لقد نجحت</div>
       <p class="rsub" id="rSub"></p>
       <div class="stats">
@@ -500,7 +504,15 @@ function drawCert(){
     ctx.font = "800 48px 'Noto Kufi Arabic', Tahoma, sans-serif";
     ctx.fillText("النتيجة " + ar(pct) + "%", W/2, by + bh/2 + 2);
 
-    const by2 = H - 128;
+    // شريط تنبيه واضح داخل الصورة نفسها
+    const nw2 = 960, nh2 = 46, nx2 = W/2 - nw2/2, ny2 = by + bh + 16;
+    ctx.fillStyle = "#FBF3DC"; roundRect(ctx, nx2, ny2, nw2, nh2, 14); ctx.fill();
+    ctx.strokeStyle = "#DECBA0"; ctx.lineWidth = 2; roundRect(ctx, nx2, ny2, nw2, nh2, 14); ctx.stroke();
+    ctx.fillStyle = "#7A5B12";
+    ctx.font = "700 30px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.fillText("نتيجة تدريبية غير رسمية — لا تُعد شهادة معتمدة", W/2, ny2 + nh2/2 + 2);
+
+    const by2 = H - 104;
     ctx.strokeStyle = "#E6DCC4"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(180, by2 - 40); ctx.lineTo(W-180, by2 - 40); ctx.stroke();
 
