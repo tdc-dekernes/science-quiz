@@ -492,6 +492,7 @@ let sel = -1;            // الاختيار الحالي (قابل للتغيي
 let picks = [];         // اختيار الطالب لكل سؤال
 let mcqTotal = 0;       // عدد أسئلة الاختيار من متعدد (المقالي مش بيتحسب في الدرجة)
 let resultSnap = null;  // نتيجة المحاولة الحالية: مصدر واحد لكل الأرقام (الدايرة والإحصائيات والشهادة)
+let certSeq = 0;        // كل رسم للشهادة بياخد رقم؛ الرسم القديم مايقدرش يطمس الأحدث
 let essayText = "";
 let muted = localStorage.getItem("sci-muted")==="1";
 let audioCtx = null;
@@ -699,6 +700,8 @@ function resetResultDom(){
     document.querySelectorAll('.stats .essayStat').forEach(n=>{ if(n.parentNode) n.parentNode.removeChild(n); });
     const es = $("rEssay"); if(es && es.parentNode) es.parentNode.removeChild(es);
     $("review").innerHTML = "";
+    const cv = $("certCanvas");
+    if(cv){ const cx = cv.getContext("2d"); cx.clearRect(0,0,cv.width,cv.height); }
   }catch(e){ console.error("resetResultDom:", e); }
 }
 function startQuiz(){
@@ -931,14 +934,16 @@ function finish(){
     }
   }catch(e){ console.error("practicals:", e); }
 
-  const nm = ($("nameStart").value||"").trim();
-  $("nameCert").value = nm;
-  $("schoolCert").value = ($("schoolStart").value||"").trim();
-  sendResult("finish");
+  try{
+    const nm = ($("nameStart").value||"").trim();
+    $("nameCert").value = nm;
+    $("schoolCert").value = ($("schoolStart").value||"").trim();
+  }catch(e){ console.error("cert fields:", e); }
+  try{ sendResult("finish"); }catch(e){ console.error("sendResult:", e); }
   show("scResult");
-  if(passed){ sndWin(); confetti(); } else { sndTap(); }
-  drawCert();
-  $("ring").scrollIntoView({behavior:"smooth",block:"center"});
+  try{ if(resultSnap.passed){ sndWin(); confetti(); } else { sndTap(); } }catch(e){ console.error("fx:", e); }
+  try{ drawCert(); }catch(e){ console.error("drawCert:", e); }   // الشهادة من نفس اللقطة، ومابتتخطّاش لو حاجة فوق وقعت
+  try{ $("ring").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
 }
 
 /* ================= شهادة ================= */
@@ -998,6 +1003,7 @@ function drawCert(done){
   const school = ($("schoolCert").value||"").trim();
   const snap = resultSnap;
   if(!snap) return;                            // مفيش شهادة من غير نتيجة محسوبة
+  const seq = ++certSeq;                       // الرسم ده هو الأحدث
   const totalQ = snap.total;
   const pct = snap.pct;
   const passed = snap.passed;
@@ -1029,6 +1035,7 @@ function drawCert(done){
   else if(deptLogo.complete) run(null);
 
   function paint(img){
+    if(seq !== certSeq || resultSnap !== snap) return;   // اترسمت شهادة أحدث — مانطمسهاش برسم قديم
     let ty;
     if(img){
       const s = 140, x = W/2 - s/2, y = 92;
