@@ -360,7 +360,7 @@ const SUBJECTS = {
              bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : []),
              practicals:()=> (typeof BANK_AR !== "undefined" ? BANK_AR.filter(x=>x.type === "practical") : [])}
 };
-const DEFAULT_SUBJECT = /arabic/i.test(location.hostname) ? "arabic" : "علوم";
+const DEFAULT_SUBJECT = /arabic/i.test(location.hostname + location.pathname) ? "arabic" : "علوم";
 const SUBJECT_KEY = SUBJECTS[QS.get("subject")] ? QS.get("subject") : DEFAULT_SUBJECT;
 const SUBJ = SUBJECTS[SUBJECT_KEY];
 const TERMS = ["الفصل الدراسي الأول", "الفصل الدراسي الثاني"];
