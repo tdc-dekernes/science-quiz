@@ -490,6 +490,7 @@ let answered = false;
 let sel = -1;            // الاختيار الحالي (قابل للتغيير لحد ما يدوس السؤال التالي)
 let picks = [];         // اختيار الطالب لكل سؤال
 let mcqTotal = 0;       // عدد أسئلة الاختيار من متعدد (المقالي مش بيتحسب في الدرجة)
+let resultSnap = null;  // نتيجة المحاولة الحالية: مصدر واحد لكل الأرقام (الدايرة والإحصائيات والشهادة)
 let essayText = "";
 let muted = localStorage.getItem("sci-muted")==="1";
 let audioCtx = null;
@@ -540,6 +541,8 @@ function applyConfig(){
 }
 try{ const sl=$("sealLogo"); if(sl && typeof DEPT_LOGO_SRC === "string") sl.style.backgroundImage = "url('" + DEPT_LOGO_SRC + "')"; }catch(e){}
 applyConfig();
+resetResultDom();
+show("scStart");
 
 $("muteBtn").textContent = muted ? "🔇" : "🔊";
 $("muteBtn").onclick = ()=>{
@@ -682,7 +685,22 @@ function scoredCount(){
   return n || mcqTotal || attempt.length;
 }
 
+function resetResultDom(){
+  try{
+    resultSnap = null;
+    $("rPct").textContent = "0%";
+    $("rCorrect").textContent = "0";
+    $("rWrong").textContent = "0";
+    $("rTotal").textContent = ar(PER);
+    $("rMsg").textContent = ""; $("rMsg").className = "rmsg";
+    $("rSub").textContent = "";
+    $("ring").style.background = "conic-gradient(var(--sand) 0deg, var(--sand) 0deg)";
+    const es = $("rEssay"); if(es && es.parentNode) es.parentNode.removeChild(es);
+    $("review").innerHTML = "";
+  }catch(e){ console.error("resetResultDom:", e); }
+}
 function startQuiz(){
+  resetResultDom();                            // مفيش أرقام قديمة تفضل معروضة مع محاولة جديدة
   attempt = pickQuestions();
   mcqTotal = attempt.filter(q=>q.type !== "essay").length;
   idx = 0; correct = 0; picks = [];
@@ -771,6 +789,7 @@ function choose(i, btn){
 }
 
 $("nextBtn").onclick = ()=>{
+  if(answered) return;                         // دوسة مزدوجة ما تحسبش السؤال مرتين
   sndTap();
   const item = attempt[idx];
   if(item.type === "reference"){
@@ -796,11 +815,13 @@ $("nextBtn").onclick = ()=>{
 
 /* ================= النتيجة ================= */
 function finish(){
+  if(resultSnap) return;                       // النتيجة تتحسب مرة واحدة للمحاولة الواحدة
   const total = scoredCount();
   const attemptLen = attempt.length;
   const essayN = picks.filter(p=>p.type === "essay").length;
-  const pct = Math.round(correct/total*100);
-  const passed = pct >= PASS_PCT;
+  const pct = total ? Math.round(correct/total*100) : 0;
+  const passed = total > 0 && pct >= PASS_PCT;
+  resultSnap = {correct: correct, total: total, attemptLen: attemptLen, essayN: essayN, pct: pct, passed: passed};
   $("rPct").textContent = ar(pct)+"%";
   $("rCorrect").textContent = ar(correct);
   $("rWrong").textContent = ar(total-correct);
@@ -972,9 +993,11 @@ function drawCert(done){
   const W = cv.width, H = cv.height;
   const name = ($("nameCert").value||"").trim() || "الطالب";
   const school = ($("schoolCert").value||"").trim();
-  const totalQ = scoredCount();
-  const pct = Math.round(correct/totalQ*100);
-  const passed = pct >= PASS_PCT;
+  const snap = resultSnap;
+  if(!snap) return;                            // مفيش شهادة من غير نتيجة محسوبة
+  const totalQ = snap.total;
+  const pct = snap.pct;
+  const passed = snap.passed;
 
   ctx.direction = "rtl";
   ctx.textAlign = "center";
@@ -1059,13 +1082,13 @@ function drawCert(done){
     ctx.fillStyle = "#F5C542"; roundRect(ctx, bx, by, bw, bh, 46); ctx.fill();
     ctx.fillStyle = "#4A3706";
     ctx.font = "800 38px 'Noto Kufi Arabic', Tahoma, sans-serif";
-    if(picks.some(p=>p.type === "essay")){
+    if(snap.essayN){
       ctx.font = "800 34px 'Noto Kufi Arabic', Tahoma, sans-serif";
-      ctx.fillText("النتيجة " + ar(correct) + " من " + ar(totalQ) + " — " + ar(pct) + "%", W/2, by + 32);
+      ctx.fillText("النتيجة " + ar(snap.correct) + " من " + ar(totalQ) + " — " + ar(pct) + "%", W/2, by + 32);
       ctx.font = "700 21px 'Noto Kufi Arabic', Tahoma, sans-serif";
-      ctx.fillText("من محاولة " + ar(attempt.length) + " سؤال: " + ar(totalQ) + " اختيار من متعدد + " + ar(picks.filter(p=>p.type === "essay").length) + " مقالي", W/2, by + 70);
+      ctx.fillText("من محاولة " + ar(snap.attemptLen) + " سؤال: " + ar(totalQ) + " اختيار من متعدد + " + ar(snap.essayN) + " مقالي", W/2, by + 70);
     } else {
-      ctx.fillText("النتيجة " + ar(correct) + " من " + ar(totalQ) + " — " + ar(pct) + "%", W/2, by + bh/2 + 2);
+      ctx.fillText("النتيجة " + ar(snap.correct) + " من " + ar(totalQ) + " — " + ar(pct) + "%", W/2, by + bh/2 + 2);
     }
 
     // شريط تنبيه واضح داخل الصورة نفسها
