@@ -151,6 +151,8 @@ header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px;line-height:1.9}
 footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:12.5px}
 .prov{margin:14px 0 0;padding:11px 14px;border-radius:14px;background:#FFF6DF;border:1px solid #EFD79A;color:#7A5A12;font-size:13px;line-height:1.75;font-weight:700;text-align:center}
+.stim{background:#F7FBF9;border:1px solid #CFE6DF;border-right:6px solid var(--turq2);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15.5px;line-height:1.95;color:var(--ink);white-space:pre-wrap}
+.revstim{margin:4px 0 8px;font-size:15px;background:#F3FAF7}
 </style>
 <style>
 /* ======================= تصميم v2 ======================= */
@@ -304,6 +306,7 @@ header{background:linear-gradient(150deg,#06342D,#0E7C6B 58%,#14B29F);padding:13
     </div>
     <div class="card qcard" id="qCard">
       <span class="qtag" id="qTag">النموذج الأول</span>
+      <div class="stim" id="qStim" style="display:none"></div>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts"></div>
       <p class="hint" id="pickHint" style="display:none">اختار إجابة الأول عشان تعدّي للسؤال اللي بعده.</p>
@@ -513,23 +516,50 @@ function show(id){
 }
 
 /* ================= بدء المحاولة ================= */
+function qKey(q){ return String(q.q||"").replace(/[\s.،؟…]+/g,"").slice(0,60); }
+/* الوحدات: مجموعة (كل أسئلة نفس النص/السياق مع بعض وبترتيبها) أو سؤال مستقل */
+function buildUnits(){
+  const all = SUBJ.bank().filter(q=>q.type !== "practical");
+  const groups = new Map(), singles = [];
+  all.forEach(q=>{
+    const gid = q.gid ? String(q.gid) : "";
+    if(gid){ if(!groups.has(gid)) groups.set(gid, []); groups.get(gid).push(q); }
+    else singles.push(q);
+  });
+  const units = [];
+  groups.forEach((arr, gid)=>{
+    arr.sort((a,b)=>(Number(a.ord)||0)-(Number(b.ord)||0));   // ترتيب المجموعة زي الأصل
+    units.push({kind:"group", gid:gid, items:arr});
+  });
+  singles.forEach(q=>units.push({kind:"single", gid:"", items:[q]}));
+  return units;
+}
 function pickQuestions(){
-  const all = SUBJ.bank();
-  const pool = shuffle(all.map((q,i)=>i).filter(i=>all[i].type !== "practical"));
+  const units = shuffle(buildUnits());
   const chosen = [], seen = new Set();
-  for(const i of pool){
-    const key = SUBJ.bank()[i].q.replace(/[\s.،؟…]+/g,"").slice(0,60);
-    if(seen.has(key)) continue;          // ما يتكررش نفس السؤال في المحاولة
-    seen.add(key); chosen.push(i);
-    if(chosen.length === PER_ATTEMPT) break;
+  const clash = (u)=> u.items.some(q=>seen.has(qKey(q)));
+  // العشوائية في اختيار الوحدات، والمجموعة تدخل كاملة أو ما تدخلش
+  for(const u of units){
+    if(chosen.length >= PER_ATTEMPT) break;
+    if(u.items.length > PER_ATTEMPT) continue;          // مجموعة أكبر من المحاولة نفسها
+    if(chosen.length + u.items.length > PER_ATTEMPT) continue;
+    if(clash(u)) continue;                               // ما يتكررش نفس السؤال في المحاولة
+    u.items.forEach(q=>{ seen.add(qKey(q)); chosen.push(q); });
   }
-  // لو البنك صغير ومنع التكرار قلّل العدد
-  return chosen.map(i=>{
-    const q = SUBJ.bank()[i];
+  // لو لسه فيه مكان، نكمّل بأسئلة مستقلة بس — من غير ما نفك أي مجموعة
+  if(chosen.length < PER_ATTEMPT){
+    for(const u of units){
+      if(chosen.length >= PER_ATTEMPT) break;
+      if(u.kind !== "single" || clash(u)) continue;
+      const q = u.items[0]; seen.add(qKey(q)); chosen.push(q);
+    }
+  }
+  return chosen.map(q=>{
     const isEssay = q.type === "essay";
     const opts = isEssay ? [] : (q.o || []).map((t,j)=>({t, ok: j===q.a}));
     if(!isEssay) shuffle(opts);
-    return {q:q.q, s:q.s, e:q.e || q.ma || "", type: q.type === "essay" ? "essay" : "mcq", opts};
+    return {q:q.q, s:q.s, e:q.e || q.ma || "", type: isEssay ? "essay" : "mcq", opts,
+            gid: q.gid ? String(q.gid) : "", stim: q.stim || "", ord: Number(q.ord)||0};
   });
 }
 
@@ -553,6 +583,11 @@ function renderQuestion(){
   $("qNow").textContent = ar(idx+1);
   $("qTag").textContent = item.s;
   $("qText").textContent = item.q;
+  const stimEl = $("qStim");
+  if(stimEl){
+    if(item.stim){ stimEl.textContent = item.stim; stimEl.style.display = "block"; }
+    else { stimEl.textContent = ""; stimEl.style.display = "none"; }
+  }
   $("qTrack").style.width = ((idx)/attempt.length*100)+"%";
   $("nextBtn").style.display = "none";
   $("pickHint").style.display = "none";
@@ -606,13 +641,13 @@ $("nextBtn").onclick = ()=>{
     const txt = (($("essayBox") && $("essayBox").value) || "").trim();
     if(!txt){ $("pickHint").style.display = "block"; return; }
     answered = true;
-    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e});
+    picks.push({q:item.q, s:item.s, type:"essay", answer:txt, ok:null, e:item.e, gid:item.gid, stim:item.stim});
   } else {
     if(sel < 0){ $("pickHint").style.display = "block"; return; }
     answered = true;
     const rightIdx = item.opts.findIndex(o=>o.ok);
     const ok = sel === rightIdx;
-    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e});
+    picks.push({q:item.q, s:item.s, type:"mcq", picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e, gid:item.gid, stim:item.stim});
     if(ok) correct++;
   }
   $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
@@ -652,6 +687,12 @@ function finish(){
   rv.appendChild(sum);
   picks.forEach((p,i)=>{
     const d = document.createElement("div");
+    if(p.stim && (i === 0 || picks[i-1].gid !== p.gid)){
+      const st = document.createElement("div");
+      st.className = "stim revstim";
+      st.textContent = p.stim;
+      rv.appendChild(st);
+    }
     if(p.type === "essay"){
       d.className = "rev essay";
       const qs = document.createElement("span"); qs.className="q"; qs.textContent = ar(i+1)+". "+p.q;
