@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كويز العلوم — الصف الثالث الإعدادي | قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --turq:#0E7C6B; --turq2:#12A594; --turq3:#0A5C50;
+  --cream:#FBF4E3; --cream2:#FFFDF7; --sand:#F3E7CC;
+  --yellow:#F5C542; --yellow2:#FFDE7A;
+  --ink:#123A34; --muted:#5E7A74; --line:#E6DCC4;
+  --warn:#C97B2E; --warnbg:#FBEFDF;
+  --shadow:0 10px 30px rgba(14,124,107,.13);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  background:var(--cream);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(245,197,66,.28) 0 90px, transparent 91px),
+    radial-gradient(circle at 88% 4%, rgba(18,165,148,.16) 0 120px, transparent 121px),
+    radial-gradient(circle at 92% 92%, rgba(245,197,66,.22) 0 110px, transparent 111px),
+    radial-gradient(circle at 6% 86%, rgba(18,165,148,.14) 0 100px, transparent 101px);
+  color:var(--ink); line-height:1.75; font-size:17px;
+  min-height:100vh; padding-bottom:26px;
+}
+h1,h2,h3,.kufi,button,.chip,.stat b{font-family:"Noto Kufi Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:0 14px}
+/* ===== header ===== */
+header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq2));color:#fff;
+  padding:12px 0 14px;border-bottom:4px solid var(--yellow);position:sticky;top:0;z-index:20;
+  box-shadow:0 6px 18px rgba(10,92,80,.22)}
+.hrow{display:flex;align-items:center;gap:11px}
+.hrow img{width:52px;height:52px;border-radius:50%;background:#fff;padding:3px;
+  box-shadow:0 0 0 3px rgba(245,197,66,.85)}
+.ht{flex:1;min-width:0}
+.ht b{display:block;font-size:14px;font-weight:800;line-height:1.4}
+.ht span{display:block;font-size:11.5px;color:#D6F2EC;margin-top:2px}
+.mute{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;
+  border-radius:12px;width:44px;height:44px;font-size:19px;cursor:pointer;flex:0 0 auto}
+.mute:active{transform:scale(.94)}
+/* ===== screens ===== */
+.screen{display:none;animation:fade .35s ease both}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card{background:var(--cream2);border:1px solid var(--line);border-radius:22px;padding:20px 18px;
+  margin-top:16px;box-shadow:var(--shadow)}
+/* start */
+.hero{text-align:center;padding-top:22px}
+.hero .badge{display:inline-block;background:var(--yellow);color:#5A4408;font-weight:800;font-size:13px;
+  padding:6px 14px;border-radius:999px;box-shadow:0 4px 0 #E0AE2C}
+.hero h1{font-size:30px;margin:14px 0 6px;color:var(--turq3);line-height:1.35}
+.hero p{margin:0;color:var(--muted);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 4px}
+.chip{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13.5px;
+  font-weight:700;color:var(--turq3);display:flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--turq2);display:inline-block}
+.chip.y i{background:var(--yellow)}
+.field{margin-top:16px}
+.field label{display:block;font-size:14px;font-weight:700;color:var(--turq3);margin-bottom:7px}
+.field input{width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:16px;font-size:17px;
+  font-family:inherit;background:#fff;color:var(--ink);outline:none;transition:.2s}
+.field input:focus{border-color:var(--turq2);box-shadow:0 0 0 4px rgba(18,165,148,.14)}
+.field small{display:block;color:var(--muted);font-size:12.5px;margin-top:6px}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:17px 18px;font-size:19px;font-weight:800;
+  cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;font-family:inherit;margin-top:14px}
+.btn:active{transform:translateY(2px) scale(.995)}
+.btn-main{background:linear-gradient(180deg,var(--turq2),var(--turq));color:#fff;box-shadow:0 6px 0 var(--turq3)}
+.btn-main:active{box-shadow:0 3px 0 var(--turq3)}
+.btn-yellow{background:linear-gradient(180deg,var(--yellow2),var(--yellow));color:#4A3706;box-shadow:0 6px 0 #D9A726}
+.btn-ghost{background:#fff;color:var(--turq3);border:2px solid var(--line);box-shadow:none}
+/* quiz bar */
+.qbar{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)}
+.qmeta{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700;color:var(--turq3)}
+.qmeta .score{color:var(--muted);font-weight:600}
+.track{height:12px;background:var(--sand);border-radius:99px;overflow:hidden;margin-top:9px}
+.track i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--yellow),var(--turq2));transition:width .35s ease}
+/* question */
+.qcard{animation:pop .3s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.985) translateY(8px)}to{opacity:1;transform:none}}
+.qtag{display:inline-block;background:var(--sand);color:#7A5F16;font-size:12px;font-weight:700;
+  padding:4px 11px;border-radius:999px;margin-bottom:10px}
+.qtext{font-size:20px;font-weight:700;line-height:1.7;color:var(--ink);margin:2px 0 16px}
+.opts{display:flex;flex-direction:column;gap:11px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:right;border:2px solid var(--line);
+  background:#fff;border-radius:18px;padding:15px 14px;font-size:17px;line-height:1.5;cursor:pointer;
+  font-family:inherit;color:var(--ink);transition:.16s;min-height:60px}
+.opt .k{flex:0 0 34px;height:34px;border-radius:11px;background:var(--sand);color:var(--turq3);
+  font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;
+  font-family:"Noto Kufi Arabic",sans-serif}
+.opt:active{transform:scale(.985)}
+.opt.picked{border-color:var(--turq2);background:#F0FAF7}
+.opt.correct{border-color:var(--turq2);background:#E7F7F2;box-shadow:0 0 0 4px rgba(18,165,148,.13)}
+.opt.correct .k{background:var(--turq2);color:#fff}
+.opt.wrong{border-color:var(--warn);background:var(--warnbg);box-shadow:0 0 0 4px rgba(201,123,46,.12)}
+.opt.wrong .k{background:var(--warn);color:#fff}
+.opt.dim{opacity:.55}
+.opt[disabled]{cursor:default}
+.fb{margin-top:14px;border-radius:18px;padding:14px 16px;font-size:16px;display:none}
+.fb.on{display:block}
+.fb.ok{background:#E7F7F2;border:1.5px solid #B9E7DB}
+.fb.no{background:var(--warnbg);border:1.5px solid #EBD3AF}
+.fb b{display:block;font-family:"Noto Kufi Arabic",sans-serif;font-size:15.5px;margin-bottom:4px}
+.fb.ok b{color:var(--turq)}
+.fb.no b{color:var(--warn)}
+.fb span{color:#2E4A44}
+/* result */
+.result{text-align:center}
+.ring{width:170px;height:170px;margin:6px auto 4px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--turq2) 0deg, var(--sand) 0deg);position:relative;transition:background .8s ease}
+.ring:after{content:"";position:absolute;inset:12px;background:var(--cream2);border-radius:50%}
+.ring div{position:relative;z-index:2;text-align:center}
+.ring b{display:block;font-family:"Noto Kufi Arabic",sans-serif;font-size:34px;color:var(--turq3);line-height:1.1}
+.ring small{font-size:13px;color:var(--muted)}
+.rmsg{font-family:"Noto Kufi Arabic",sans-serif;font-size:24px;font-weight:800;color:var(--turq);margin:12px 0 2px}
+.rmsg.fail{color:var(--warn)}
+.rsub{color:var(--muted);font-size:15.5px;margin:0}
+.stats{display:flex;gap:10px;margin:16px 0 4px}
+.stat{flex:1;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:11px 6px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--turq3)}
+.stat span{font-size:12.5px;color:var(--muted)}
+.review{margin-top:16px;text-align:right}
+.review h3{font-size:15px;margin:0 0 8px;color:var(--turq3)}
+.rev{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px;font-size:14.5px}
+.rev .q{font-weight:700;color:var(--ink);display:block;margin-bottom:3px}
+.rev .a{color:var(--turq);font-size:14px}
+.rev .w{color:var(--warn);font-size:13.5px}
+/* certificate */
+.certbox{margin-top:16px}
+#certCanvas{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:#fff}
+.hint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+/* confetti */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
+#confetti.on{display:block}
+.cf{position:absolute;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px;line-height:1.9}
+footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hrow">
+    <img src="dept.jpg" alt="شعار قسم التطوير التكنولوجي - إدارة دكرنس التعليمية">
+    <div class="ht">
+      <b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b>
+      <span>كويز مادة العلوم — الصف الثالث الإعدادي</span>
+    </div>
+    <button class="mute" id="muteBtn" title="الصوت" aria-label="تشغيل أو إسكات الصوت">🔊</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== START ===== -->
+  <section class="screen on" id="scStart">
+    <div class="hero">
+      <span class="badge">الفصل الدراسي الأول ٢٠٢٦ / ٢٠٢٧</span>
+      <h1>كويز العلوم</h1>
+      <p>الصف الثالث الإعدادي — من مذكرة النماذج الاسترشادية</p>
+      <div class="chips">
+        <span class="chip"><i></i>٢٠ سؤال كل محاولة</span>
+        <span class="chip y"><i></i>عشوائي في كل مرة</span>
+        <span class="chip"><i></i>تصحيح وشرح فوري</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label for="nameStart">اسم الطالب (اختياري — تقدر تكتبه بعد الكويز)</label>
+        <input id="nameStart" type="text" placeholder="اكتب اسمك هنا" autocomplete="off" maxlength="60">
+        <small>الاسم بيظهر على الشهادة في آخر الكويز.</small>
+      </div>
+      <button class="btn btn-main" id="startBtn">ابدأ الكويز</button>
+      <p class="hint">البنك فيه <b id="bankCount">70</b> سؤال، وكل محاولة بتجيب ٢٠ سؤال بترتيب واختيارات عشوائية.</p>
+    </div>
+    <footer><b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>أسئلة وإجابات من مذكرة العلوم — الصف الثالث الإعدادي</footer>
+  </section>
+
+  <!-- ===== QUIZ ===== -->
+  <section class="screen" id="scQuiz">
+    <div class="qbar">
+      <div class="qmeta">
+        <span>السؤال <b id="qNow">1</b> من <b id="qTotal">20</b></span>
+        <span class="score">صح: <b id="qScore">0</b></span>
+      </div>
+      <div class="track"><i id="qTrack"></i></div>
+    </div>
+    <div class="card qcard" id="qCard">
+      <span class="qtag" id="qTag">النموذج الأول</span>
+      <div class="qtext" id="qText"></div>
+      <div class="opts" id="qOpts"></div>
+      <div class="fb" id="qFb"></div>
+      <button class="btn btn-main" id="nextBtn" style="display:none">السؤال التالي</button>
+    </div>
+  </section>
+
+  <!-- ===== RESULT ===== -->
+  <section class="screen" id="scResult">
+    <div class="card result">
+      <div class="ring" id="ring"><div><b id="rPct">0%</b><small>النتيجة</small></div></div>
+      <div class="rmsg" id="rMsg">مبروك لقد نجحت</div>
+      <p class="rsub" id="rSub"></p>
+      <div class="stats">
+        <div class="stat"><b id="rCorrect">0</b><span>إجابة صحيحة</span></div>
+        <div class="stat"><b id="rWrong">0</b><span>إجابة خاطئة</span></div>
+        <div class="stat"><b id="rTotal">20</b><span>عدد الأسئلة</span></div>
+      </div>
+      <div class="field">
+        <label for="nameCert">الاسم على الشهادة</label>
+        <input id="nameCert" type="text" placeholder="اكتب اسمك بالكامل" maxlength="60" autocomplete="off">
+      </div>
+      <button class="btn btn-yellow" id="certBtn">تحميل الشهادة كصورة</button>
+      <button class="btn btn-ghost" id="againBtn">محاولة جديدة</button>
+    </div>
+    <div class="certbox"><canvas id="certCanvas" width="1600" height="1131"></canvas>
+      <p class="hint">دي معاينة الشهادة بالاسم والنسبة والتاريخ.</p></div>
+    <div class="review" id="review"></div>
+  </section>
+
+  <footer><b>قسم التطوير التكنولوجي - إدارة دكرنس التعليمية</b><br>العلوم — الصف الثالث الإعدادي — الفصل الدراسي الأول</footer>
+</div>
+<div id="confetti"></div>
+<script src="questions.js"></script>
+<script>
+/* ================= إعدادات ================= */
+const PER_ATTEMPT = 20;
+const PASS_PCT = 50;
+const LETTERS = ["أ","ب","ج","د"];
+const $ = (id)=>document.getElementById(id);
+
+let attempt = [];       // الأسئلة المختارة
+let idx = 0;
+let correct = 0;
+let answered = false;
+let picks = [];         // اختيار الطالب لكل سؤال
+let muted = localStorage.getItem("sci-muted")==="1";
+let audioCtx = null;
+
+/* ================= أدوات ================= */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function ar(n){return Number(n).toLocaleString("ar-EG");}
+
+/* ================= صوت ================= */
+function tone(freq, dur, when, type){
+  if(muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t0 = audioCtx.currentTime + (when||0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.18, t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.start(t0); o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+const sndOk   = ()=>{tone(660,.12,0); tone(880,.16,.1);};
+const sndNo   = ()=>{tone(240,.22,0,"triangle");};
+const sndWin  = ()=>{tone(523,.14,0); tone(659,.14,.13); tone(784,.14,.26); tone(1046,.3,.39);};
+const sndTap  = ()=>{tone(420,.05,0,"square");};
+
+$("muteBtn").textContent = muted ? "🔇" : "🔊";
+$("muteBtn").onclick = ()=>{
+  muted = !muted; localStorage.setItem("sci-muted", muted?"1":"0");
+  $("muteBtn").textContent = muted ? "🔇" : "🔊";
+  if(!muted) sndTap();
+};
+
+/* ================= شاشات ================= */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  $(id).classList.add("on");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ================= بدء المحاولة ================= */
+function pickQuestions(){
+  const pool = shuffle(BANK.map((q,i)=>i));
+  const chosen = [], seen = new Set();
+  for(const i of pool){
+    const key = BANK[i].q.replace(/[\s.،؟…]+/g,"").slice(0,60);
+    if(seen.has(key)) continue;          // ما يتكررش نفس السؤال في المحاولة
+    seen.add(key); chosen.push(i);
+    if(chosen.length === PER_ATTEMPT) break;
+  }
+  // لو البنك صغير ومنع التكرار قلّل العدد
+  return chosen.map(i=>{
+    const q = BANK[i];
+    const opts = q.o.map((t,j)=>({t, ok: j===q.a}));
+    shuffle(opts);
+    return {q:q.q, s:q.s, e:q.e, opts};
+  });
+}
+
+function startQuiz(){
+  attempt = pickQuestions();
+  idx = 0; correct = 0; picks = [];
+  $("qTotal").textContent = ar(attempt.length);
+  $("qScore").textContent = "0";
+  sndTap();
+  show("scQuiz");
+  renderQuestion();
+}
+
+/* ================= عرض السؤال ================= */
+function renderQuestion(){
+  answered = false;
+  const item = attempt[idx];
+  $("qNow").textContent = ar(idx+1);
+  $("qTag").textContent = item.s;
+  $("qText").textContent = item.q;
+  $("qTrack").style.width = ((idx)/attempt.length*100)+"%";
+  $("qFb").className = "fb";
+  $("nextBtn").style.display = "none";
+  $("nextBtn").textContent = (idx === attempt.length-1) ? "شوف النتيجة" : "السؤال التالي";
+
+  const box = $("qOpts");
+  box.innerHTML = "";
+  item.opts.forEach((o,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = '<span class="k">'+LETTERS[i]+'</span><span class="t"></span>';
+    b.querySelector(".t").textContent = o.t;
+    b.onclick = ()=>choose(i, b);
+    box.appendChild(b);
+  });
+  $("qCard").classList.remove("qcard"); void $("qCard").offsetWidth; $("qCard").classList.add("qcard");
+}
+
+function choose(i, btn){
+  if(answered) return;
+  answered = true;
+  const item = attempt[idx];
+  const ok = item.opts[i].ok;
+  const btns = [...$("qOpts").children];
+  btns.forEach((b,j)=>{
+    b.disabled = true;
+    if(item.opts[j].ok) b.classList.add("correct");
+    else if(j===i) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  const rightIdx = item.opts.findIndex(o=>o.ok);
+  picks.push({q:item.q, picked:item.opts[i].t, right:item.opts[rightIdx].t, ok, e:item.e});
+
+  if(ok){ correct++; sndOk(); }
+  else { sndNo(); }
+
+  $("qScore").textContent = ar(correct);
+  const fb = $("qFb");
+  fb.className = "fb on " + (ok?"ok":"no");
+  fb.innerHTML = "<b>" + (ok? "إجابة صحيحة ✓" : "الإجابة الصحيحة: " + item.opts[rightIdx].t) + "</b>" +
+                 "<span>" + item.e + "</span>";
+  $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
+  $("nextBtn").style.display = "block";
+  $("nextBtn").focus({preventScroll:true});
+}
+
+$("nextBtn").onclick = ()=>{
+  sndTap();
+  if(idx === attempt.length-1){ finish(); return; }
+  idx++; renderQuestion();
+};
+
+/* ================= النتيجة ================= */
+function finish(){
+  const total = attempt.length;
+  const pct = Math.round(correct/total*100);
+  const passed = pct >= PASS_PCT;
+  $("rPct").textContent = ar(pct)+"%";
+  $("rCorrect").textContent = ar(correct);
+  $("rWrong").textContent = ar(total-correct);
+  $("rTotal").textContent = ar(total);
+  $("rMsg").textContent = passed ? "مبروك لقد نجحت" : "محاولة كويسة، جرّب تاني";
+  $("rMsg").className = "rmsg" + (passed?"":" fail");
+  $("rSub").textContent = passed
+    ? "شغلك صح في " + ar(correct) + " سؤال من " + ar(total) + ". الشهادة جاهزة تحت."
+    : "جاوبت صح " + ar(correct) + " من " + ar(total) + ". راجع الأسئلة اللي تحت وجرّب محاولة جديدة.";
+  const deg = pct*3.6;
+  $("ring").style.background = "conic-gradient(" + (passed?"var(--turq2)":"var(--warn)") + " " + deg + "deg, var(--sand) " + deg + "deg)";
+
+  const rv = $("review");
+  rv.innerHTML = "<h3>مراجعة الأسئلة</h3>";
+  picks.forEach((p,i)=>{
+    const d = document.createElement("div");
+    d.className = "rev";
+    const qs = document.createElement("span"); qs.className="q"; qs.textContent = ar(i+1)+". "+p.q;
+    const as = document.createElement("div"); as.className="a"; as.textContent = "الصح: "+p.right;
+    d.appendChild(qs); d.appendChild(as);
+    if(!p.ok){ const ws=document.createElement("div"); ws.className="w"; ws.textContent = "إجابتك: "+p.picked; d.appendChild(ws); }
+    rv.appendChild(d);
+  });
+
+  const nm = ($("nameStart").value||"").trim();
+  $("nameCert").value = nm;
+  show("scResult");
+  if(passed){ sndWin(); confetti(); } else { sndTap(); }
+  drawCert();
+  $("ring").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+/* ================= شهادة ================= */
+function today(){
+  try{
+    return new Date().toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"});
+  }catch(e){ return new Date().toLocaleDateString(); }
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+
+function drawCert(){
+  const cv = $("certCanvas"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const name = ($("nameCert").value||"").trim() || "الطالب";
+  const pct = Math.round(correct/attempt.length*100);
+
+  ctx.direction = "rtl";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillStyle = "#FFFDF7"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "rgba(245,197,66,.15)";
+  [[130,150,200],[W-110,210,160],[W-170,H-150,220],[110,H-110,170]].forEach(([x,y,r])=>{
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  });
+  ctx.fillStyle = "rgba(18,165,148,.09)";
+  [[W/2,40,150],[40,H/2,110],[W-30,H/2,95]].forEach(([x,y,r])=>{
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  });
+
+  ctx.strokeStyle = "#0E7C6B"; ctx.lineWidth = 15;
+  roundRect(ctx, 34, 34, W-68, H-68, 34); ctx.stroke();
+  ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 4;
+  roundRect(ctx, 64, 64, W-128, H-128, 24); ctx.stroke();
+
+  const logo = new Image();
+  logo.onload = ()=>paint(logo);
+  logo.onerror = ()=>paint(null);
+  if(logo.complete && logo.naturalWidth) paint(logo); else logo.src = "dept.jpg";
+
+  function paint(img){
+    let ty;
+    if(img){
+      const s = 152, x = W/2 - s/2, y = 96;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(W/2, y+s/2, s/2, 0, Math.PI*2); ctx.closePath();
+      ctx.fillStyle="#fff"; ctx.fill(); ctx.clip();
+      ctx.drawImage(img, x, y, s, s);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(W/2, y+s/2, s/2, 0, Math.PI*2);
+      ctx.strokeStyle="#F5C542"; ctx.lineWidth=4; ctx.stroke();
+      ty = 302;
+    } else { ty = 200; }
+
+    ctx.fillStyle = "#0A5C50";
+    ctx.font = "700 33px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.fillText("قسم التطوير التكنولوجي - إدارة دكرنس التعليمية", W/2, ty);
+
+    ctx.fillStyle = "#0E7C6B";
+    ctx.font = "800 80px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.fillText("شهادة نجاح", W/2, ty + 92);
+
+    ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(W/2-180, ty + 152); ctx.lineTo(W/2+180, ty + 152); ctx.stroke();
+
+    ctx.fillStyle = "#3A554F";
+    ctx.font = "400 33px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.fillText("تشهد إدارة القسم بأن الطالب", W/2, ty + 216);
+
+    let fs = 66;
+    ctx.fillStyle = "#0A5C50";
+    ctx.font = "800 "+fs+"px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    while(ctx.measureText(name).width > W-460 && fs > 30){ fs -= 3; ctx.font = "800 "+fs+"px 'Noto Kufi Arabic', Tahoma, sans-serif"; }
+    ctx.fillText(name, W/2, ty + 300);
+
+    const nw = Math.max(560, Math.min(ctx.measureText(name).width + 160, W-380));
+    ctx.strokeStyle = "#D9C9A3"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(W/2-nw/2, ty + 344); ctx.lineTo(W/2+nw/2, ty + 344); ctx.stroke();
+
+    ctx.fillStyle = "#3A554F";
+    ctx.font = "400 33px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.fillText("قد اجتاز كويز مادة العلوم للصف الثالث الإعدادي", W/2, ty + 404);
+    ctx.fillText("الفصل الدراسي الأول ٢٠٢٦ / ٢٠٢٧", W/2, ty + 452);
+
+    const bw = 380, bh = 100, bx = W/2-bw/2, by = ty + 500;
+    ctx.fillStyle = "#F5C542"; roundRect(ctx, bx, by, bw, bh, 50); ctx.fill();
+    ctx.fillStyle = "#4A3706";
+    ctx.font = "800 48px 'Noto Kufi Arabic', Tahoma, sans-serif";
+    ctx.fillText("النتيجة " + ar(pct) + "%", W/2, by + bh/2 + 2);
+
+    const by2 = H - 128;
+    ctx.strokeStyle = "#E6DCC4"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(180, by2 - 40); ctx.lineTo(W-180, by2 - 40); ctx.stroke();
+
+    ctx.fillStyle = "#5E7A74";
+    ctx.font = "400 28px 'Noto Naskh Arabic', Tahoma, serif";
+    ctx.textAlign = "right";
+    ctx.fillText("التاريخ: " + today(), W-190, by2);
+    ctx.textAlign = "left";
+    ctx.fillText("قسم التطوير التكنولوجي", 190, by2);
+    ctx.textAlign = "center";
+  }
+}
+
+$("nameCert").oninput = ()=>{ clearTimeout(window.__ct); window.__ct = setTimeout(drawCert, 250); };
+
+$("certBtn").onclick = ()=>{
+  sndTap();
+  const cv = $("certCanvas");
+  const name = ($("nameCert").value||"").trim() || "الطالب";
+  cv.toBlob((blob)=>{
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "شهادة-" + name.replace(/\s+/g,"-") + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+};
+
+$("againBtn").onclick = ()=>{ sndTap(); startQuiz(); };
+$("startBtn").onclick = ()=>startQuiz();
+
+/* ================= احتفال ================= */
+function confetti(){
+  const box = $("confetti");
+  box.className = "on";
+  box.innerHTML = "";
+  const colors = ["#F5C542","#12A594","#FFDE7A","#0E7C6B","#E8D9B5"];
+  for(let i=0;i<60;i++){
+    const d = document.createElement("i");
+    d.className = "cf";
+    d.style.left = Math.random()*100 + "vw";
+    d.style.top = "-20px";
+    d.style.background = colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDuration = (2.2 + Math.random()*1.8) + "s";
+    d.style.animationDelay = (Math.random()*0.6) + "s";
+    box.appendChild(d);
+  }
+  setTimeout(()=>{ box.className=""; box.innerHTML=""; }, 5200);
+}
+
+/* ================= تهيئة ================= */
+$("bankCount").textContent = ar(BANK.length);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if($("scResult").classList.contains("on")) drawCert(); });
+</script>
+</body>
+</html>
