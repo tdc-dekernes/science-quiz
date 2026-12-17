@@ -260,7 +260,8 @@ const QS = new URLSearchParams(location.search);
 const SUBJECTS = {
   "علوم": {label:"العلوم", grade:"الصف الثالث الإعدادي", title:"كويز العلوم", bank:()=>BANK},
   "arabic": {label:"اللغة العربية", grade:"الصف الثالث الإعدادي", title:"كويز اللغة العربية",
-             bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : [])}
+             bank:()=> (typeof BANK_AR !== "undefined" ? BANK_AR : []),
+             practicals:()=> (typeof BANK_AR !== "undefined" ? BANK_AR.filter(x=>x.type === "practical") : [])}
 };
 const SUBJECT_KEY = SUBJECTS[QS.get("subject")] ? QS.get("subject") : "علوم";
 const SUBJ = SUBJECTS[SUBJECT_KEY];
@@ -401,7 +402,8 @@ function show(id){
 
 /* ================= بدء المحاولة ================= */
 function pickQuestions(){
-  const pool = shuffle(SUBJ.bank().map((q,i)=>i));
+  const all = SUBJ.bank();
+  const pool = shuffle(all.map((q,i)=>i).filter(i=>all[i].type !== "practical"));
   const chosen = [], seen = new Set();
   for(const i of pool){
     const key = SUBJ.bank()[i].q.replace(/[\s.،؟…]+/g,"").slice(0,60);
@@ -414,7 +416,7 @@ function pickQuestions(){
     const q = SUBJ.bank()[i];
     const opts = q.o.map((t,j)=>({t, ok: j===q.a}));
     shuffle(opts);
-    return {q:q.q, s:q.s, e:q.e, type: q.type === "essay" ? "essay" : "mcq", opts};
+    return {q:q.q, s:q.s, e:q.e || q.ma || "", type: q.type === "essay" ? "essay" : "mcq", opts};
   });
 }
 
@@ -559,6 +561,29 @@ function finish(){
     if(p.e){ const es = document.createElement("div"); es.className="e"; es.textContent = p.e; d.appendChild(es); }
     rv.appendChild(d);
   });
+
+  try{
+    const prac = (typeof SUBJ.practicals === "function") ? SUBJ.practicals() : [];
+    if(prac.length){
+      const h = document.createElement("h3");
+      h.textContent = "المهارات الأدائية (مش بتتصحح آليًا)";
+      rv.appendChild(h);
+      const note = document.createElement("p");
+      note.className = "revsum";
+      note.textContent = "دي مهارات بتتقيّم من المعلم، مش داخل في الدرجة هنا. المطلوب منك في كل واحدة موضح تحتها.";
+      rv.appendChild(note);
+      prac.forEach((p,i)=>{
+        const d = document.createElement("div");
+        d.className = "rev essay";
+        const qs = document.createElement("span"); qs.className="q"; qs.textContent = (i+1)+". "+p.q;
+        const tg = document.createElement("span"); tg.className="tag es"; tg.textContent = "مهاري — مش داخل في الدرجة";
+        d.appendChild(qs); d.appendChild(tg);
+        const model = document.createElement("div"); model.className="a"; model.textContent = "المطلوب: " + (p.ma || "—");
+        d.appendChild(model);
+        rv.appendChild(d);
+      });
+    }
+  }catch(e){ console.error("practicals:", e); }
 
   const nm = ($("nameStart").value||"").trim();
   $("nameCert").value = nm;
