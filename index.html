@@ -96,20 +96,7 @@ header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq
   font-family:"Noto Kufi Arabic",sans-serif}
 .opt:active{transform:scale(.985)}
 .opt.picked{border-color:var(--turq2);background:#F0FAF7}
-.opt.correct{border-color:var(--turq2);background:#E7F7F2;box-shadow:0 0 0 4px rgba(18,165,148,.13)}
-.opt.correct .k{background:var(--turq2);color:#fff}
-.opt.wrong{border-color:var(--warn);background:var(--warnbg);box-shadow:0 0 0 4px rgba(201,123,46,.12)}
-.opt.wrong .k{background:var(--warn);color:#fff}
-.opt.dim{opacity:.55}
 .opt[disabled]{cursor:default}
-.fb{margin-top:14px;border-radius:18px;padding:14px 16px;font-size:16px;display:none}
-.fb.on{display:block}
-.fb.ok{background:#E7F7F2;border:1.5px solid #B9E7DB}
-.fb.no{background:var(--warnbg);border:1.5px solid #EBD3AF}
-.fb b{display:block;font-family:"Noto Kufi Arabic",sans-serif;font-size:15.5px;margin-bottom:4px}
-.fb.ok b{color:var(--turq)}
-.fb.no b{color:var(--warn)}
-.fb span{color:#2E4A44}
 /* result */
 .result{text-align:center}
 .ring{width:170px;height:170px;margin:6px auto 4px;border-radius:50%;display:grid;place-items:center;
@@ -134,6 +121,13 @@ header{background:linear-gradient(160deg,var(--turq3),var(--turq) 62%,var(--turq
 .rev .q{font-weight:700;color:var(--ink);display:block;margin-bottom:3px}
 .rev .a{color:var(--turq);font-size:14px}
 .rev .w{color:var(--warn);font-size:13.5px}
+.rev.bad{border-color:#EBD3AF}
+.rev .tag{display:inline-block;font-family:"Noto Kufi Arabic",sans-serif;font-size:11.5px;font-weight:700;
+  padding:2px 9px;border-radius:9px;margin-bottom:5px}
+.rev .tag.ok{background:#E7F7F2;color:var(--turq)}
+.rev .tag.no{background:var(--warnbg);color:var(--warn)}
+.rev .e{color:#4A615C;font-size:13.5px;line-height:1.75;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.revsum{font-size:13.5px;color:var(--muted);margin:0 0 10px}
 /* certificate */
 .certbox{margin-top:16px}
 #certCanvas{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:#fff}
@@ -170,7 +164,7 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
       <div class="chips">
         <span class="chip"><i></i>٢٠ سؤال كل محاولة</span>
         <span class="chip y"><i></i>عشوائي في كل مرة</span>
-        <span class="chip"><i></i>تصحيح وشرح فوري</span>
+        <span class="chip"><i></i>تصحيح ومراجعة في الآخر</span>
       </div>
     </div>
     <div class="card">
@@ -190,7 +184,6 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
     <div class="qbar">
       <div class="qmeta">
         <span>السؤال <b id="qNow">1</b> من <b id="qTotal">20</b></span>
-        <span class="score">صح: <b id="qScore">0</b></span>
       </div>
       <div class="track"><i id="qTrack"></i></div>
     </div>
@@ -198,7 +191,6 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
       <span class="qtag" id="qTag">النموذج الأول</span>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts"></div>
-      <div class="fb" id="qFb"></div>
       <button class="btn btn-main" id="nextBtn" style="display:none">السؤال التالي</button>
     </div>
   </section>
@@ -265,8 +257,6 @@ function tone(freq, dur, when, type){
     o.start(t0); o.stop(t0+dur+0.02);
   }catch(e){}
 }
-const sndOk   = ()=>{tone(660,.12,0); tone(880,.16,.1);};
-const sndNo   = ()=>{tone(240,.22,0,"triangle");};
 const sndWin  = ()=>{tone(523,.14,0); tone(659,.14,.13); tone(784,.14,.26); tone(1046,.3,.39);};
 const sndTap  = ()=>{tone(420,.05,0,"square");};
 
@@ -307,7 +297,6 @@ function startQuiz(){
   attempt = pickQuestions();
   idx = 0; correct = 0; picks = [];
   $("qTotal").textContent = ar(attempt.length);
-  $("qScore").textContent = "0";
   sndTap();
   show("scQuiz");
   renderQuestion();
@@ -321,7 +310,6 @@ function renderQuestion(){
   $("qTag").textContent = item.s;
   $("qText").textContent = item.q;
   $("qTrack").style.width = ((idx)/attempt.length*100)+"%";
-  $("qFb").className = "fb";
   $("nextBtn").style.display = "none";
   $("nextBtn").textContent = (idx === attempt.length-1) ? "شوف النتيجة" : "السؤال التالي";
 
@@ -343,24 +331,15 @@ function choose(i, btn){
   answered = true;
   const item = attempt[idx];
   const ok = item.opts[i].ok;
-  const btns = [...$("qOpts").children];
-  btns.forEach((b,j)=>{
+  // بنعلّم الاختيار بس، من غير أي إشارة صح أو غلط
+  [...$("qOpts").children].forEach((b,j)=>{
     b.disabled = true;
-    if(item.opts[j].ok) b.classList.add("correct");
-    else if(j===i) b.classList.add("wrong");
-    else b.classList.add("dim");
+    if(j===i) b.classList.add("picked");
   });
   const rightIdx = item.opts.findIndex(o=>o.ok);
   picks.push({q:item.q, picked:item.opts[i].t, right:item.opts[rightIdx].t, ok, e:item.e});
-
-  if(ok){ correct++; sndOk(); }
-  else { sndNo(); }
-
-  $("qScore").textContent = ar(correct);
-  const fb = $("qFb");
-  fb.className = "fb on " + (ok?"ok":"no");
-  fb.innerHTML = "<b>" + (ok? "إجابة صحيحة ✓" : "الإجابة الصحيحة: " + item.opts[rightIdx].t) + "</b>" +
-                 "<span>" + item.e + "</span>";
+  if(ok) correct++;
+  sndTap();                                   // دوسة خفيفة بس
   $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
   $("nextBtn").style.display = "block";
   $("nextBtn").focus({preventScroll:true});
@@ -390,14 +369,24 @@ function finish(){
   $("ring").style.background = "conic-gradient(" + (passed?"var(--turq2)":"var(--warn)") + " " + deg + "deg, var(--sand) " + deg + "deg)";
 
   const rv = $("review");
-  rv.innerHTML = "<h3>مراجعة الأسئلة</h3>";
+  rv.innerHTML = "<h3>مراجعة الأسئلة — الإجابات والشرح</h3>";
+  const wrongCount = picks.filter(p=>!p.ok).length;
+  const sum = document.createElement("p");
+  sum.className = "revsum";
+  sum.textContent = wrongCount === 0
+    ? "كل الإجابات صح — مفيش حاجة تراجعها."
+    : "غلطت في " + ar(wrongCount) + " سؤال من " + ar(picks.length) + ". الأسئلة الغلط وإجاباتها الصح وشرحها تحت.";
+  rv.appendChild(sum);
   picks.forEach((p,i)=>{
     const d = document.createElement("div");
-    d.className = "rev";
+    d.className = "rev" + (p.ok ? "" : " bad");
     const qs = document.createElement("span"); qs.className="q"; qs.textContent = ar(i+1)+". "+p.q;
-    const as = document.createElement("div"); as.className="a"; as.textContent = "الصح: "+p.right;
-    d.appendChild(qs); d.appendChild(as);
+    const tg = document.createElement("span"); tg.className = "tag " + (p.ok?"ok":"no"); tg.textContent = p.ok ? "✓ صح" : "✗ غلط";
+    d.appendChild(qs); d.appendChild(tg);
     if(!p.ok){ const ws=document.createElement("div"); ws.className="w"; ws.textContent = "إجابتك: "+p.picked; d.appendChild(ws); }
+    const as = document.createElement("div"); as.className="a"; as.textContent = "الإجابة الصحيحة: "+p.right;
+    d.appendChild(as);
+    if(p.e){ const es = document.createElement("div"); es.className="e"; es.textContent = p.e; d.appendChild(es); }
     rv.appendChild(d);
   });
 
