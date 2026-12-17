@@ -200,6 +200,7 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
       <span class="qtag" id="qTag">النموذج الأول</span>
       <div class="qtext" id="qText"></div>
       <div class="opts" id="qOpts"></div>
+      <p class="hint" id="pickHint" style="display:none">اختار إجابة الأول عشان تعدّي للسؤال اللي بعده.</p>
       <button class="btn btn-main" id="nextBtn" style="display:none">السؤال التالي</button>
     </div>
   </section>
@@ -251,6 +252,7 @@ let attempt = [];       // الأسئلة المختارة
 let idx = 0;
 let correct = 0;
 let answered = false;
+let sel = -1;            // الاختيار الحالي (قابل للتغيير لحد ما يدوس السؤال التالي)
 let picks = [];         // اختيار الطالب لكل سؤال
 let muted = localStorage.getItem("sci-muted")==="1";
 let audioCtx = null;
@@ -322,12 +324,14 @@ function startQuiz(){
 /* ================= عرض السؤال ================= */
 function renderQuestion(){
   answered = false;
+  sel = -1;
   const item = attempt[idx];
   $("qNow").textContent = ar(idx+1);
   $("qTag").textContent = item.s;
   $("qText").textContent = item.q;
   $("qTrack").style.width = ((idx)/attempt.length*100)+"%";
   $("nextBtn").style.display = "none";
+  $("pickHint").style.display = "none";
   $("nextBtn").textContent = (idx === attempt.length-1) ? "شوف النتيجة" : "السؤال التالي";
 
   const box = $("qOpts");
@@ -345,25 +349,26 @@ function renderQuestion(){
 
 function choose(i, btn){
   if(answered) return;
-  answered = true;
-  const item = attempt[idx];
-  const ok = item.opts[i].ok;
-  // بنعلّم الاختيار بس، من غير أي إشارة صح أو غلط
+  // الاختيار بيتغيّر براحته: مفيش قفل ومفيش تسجيل غير لما يدوس السؤال التالي
+  sel = i;
   [...$("qOpts").children].forEach((b,j)=>{
-    b.disabled = true;
-    if(j===i) b.classList.add("picked");
+    b.classList.toggle("picked", j === i);
   });
-  const rightIdx = item.opts.findIndex(o=>o.ok);
-  picks.push({q:item.q, picked:item.opts[i].t, right:item.opts[rightIdx].t, ok, e:item.e});
-  if(ok) correct++;
   sndTap();                                   // دوسة خفيفة بس
-  $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
   $("nextBtn").style.display = "block";
-  $("nextBtn").focus({preventScroll:true});
+  $("pickHint").style.display = "none";
 }
 
 $("nextBtn").onclick = ()=>{
   sndTap();
+  if(sel < 0){ $("pickHint").style.display = "block"; return; }
+  answered = true;
+  const item = attempt[idx];
+  const rightIdx = item.opts.findIndex(o=>o.ok);
+  const ok = sel === rightIdx;
+  picks.push({q:item.q, picked:item.opts[sel].t, right:item.opts[rightIdx].t, ok, e:item.e});
+  if(ok) correct++;
+  $("qTrack").style.width = ((idx+1)/attempt.length*100)+"%";
   if(idx === attempt.length-1){ finish(); return; }
   idx++; renderQuestion();
 };
@@ -459,7 +464,10 @@ function drawQR(ctx, x, y, size){
   ctx.restore();
 }
 
-function drawCert(){
+const deptLogo = new Image();
+deptLogo.src = "dept.jpg";           // بيتحمّل من أول الصفحة عشان الشهادة ترسم فورًا
+
+function drawCert(done){
   const cv = $("certCanvas"), ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
   const name = ($("nameCert").value||"").trim() || "الطالب";
@@ -485,10 +493,12 @@ function drawCert(){
   ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 4;
   roundRect(ctx, 64, 64, W-128, H-128, 24); ctx.stroke();
 
-  const logo = new Image();
-  logo.onload = ()=>paint(logo);
-  logo.onerror = ()=>paint(null);
-  if(logo.complete && logo.naturalWidth) paint(logo); else logo.src = "dept.jpg";
+  let painted = false;
+  const run = (img)=>{ if(painted) return; painted = true; paint(img); if(typeof done === "function") done(); };
+  deptLogo.onload = ()=>run(deptLogo);
+  deptLogo.onerror = ()=>run(null);
+  if(deptLogo.complete && deptLogo.naturalWidth) run(deptLogo);
+  else if(deptLogo.complete) run(null);
 
   function paint(img){
     let ty;
@@ -582,11 +592,16 @@ function certFileName(ext){
 }
 
 function saveBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  // بنسيب الملف واللينك موجودين وقت كافي: المسح السريع بيعمل صفحة فاضية على الموبايل
+  setTimeout(()=>{ URL.revokeObjectURL(url); if(a.parentNode) a.remove(); }, 120000);
 }
 
 /* PDF بحجم A4 أفقي، صورة واحدة على الصفحة كلها */
@@ -626,20 +641,20 @@ $("schoolCert").oninput = ()=>{ clearTimeout(window.__ct); window.__ct = setTime
 
 $("certBtn").onclick = ()=>{
   sndTap();
-  drawCert();
-  $("certCanvas").toBlob((blob)=>{ saveBlob(blob, certFileName("png")); }, "image/png");
+  drawCert(()=>{ $("certCanvas").toBlob((blob)=>{ saveBlob(blob, certFileName("png")); }, "image/png"); });
 };
 
 $("certPdfBtn").onclick = ()=>{
   sndTap();
-  drawCert();
-  const cv = $("certCanvas");
-  const jpeg = cv.toDataURL("image/jpeg", 0.94).split(",")[1];
-  const bin = atob(jpeg);
-  const bytes = new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-  const pdf = buildPDF(bytes, cv.width, cv.height);
-  saveBlob(new Blob([pdf], {type:"application/pdf"}), certFileName("pdf"));
+  drawCert(()=>{
+    const cv = $("certCanvas");
+    const jpeg = cv.toDataURL("image/jpeg", 0.94).split(",")[1];
+    const bin = atob(jpeg);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const pdf = buildPDF(bytes, cv.width, cv.height);
+    saveBlob(new Blob([pdf], {type:"application/pdf"}), certFileName("pdf"));
+  });
 };
 
 $("againBtn").onclick = ()=>{ sndTap(); startQuiz(); };
