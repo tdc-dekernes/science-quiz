@@ -415,7 +415,7 @@ function sendResult(tag){
   try{
     if(!attemptId || !attempt.length) return;
     const p = basePayload("finish");
-    const t = mcqTotal || attempt.length;
+    const t = scoredCount();
     p.correct = correct;
     p.total = t;
     p.pct = Math.round(correct/t*100);
@@ -534,33 +534,40 @@ function buildUnits(){
   singles.forEach(q=>units.push({kind:"single", gid:"", items:[q]}));
   return units;
 }
-function pickQuestions(){
-  const units = shuffle(buildUnits());
-  const chosen = [], seen = new Set();
-  const clash = (u)=> u.items.some(q=>seen.has(qKey(q)));
-  // العشوائية في اختيار الوحدات، والمجموعة تدخل كاملة أو ما تدخلش
-  for(const u of units){
-    if(chosen.length >= PER_ATTEMPT) break;
-    if(u.items.length > PER_ATTEMPT) continue;          // مجموعة أكبر من المحاولة نفسها
-    if(chosen.length + u.items.length > PER_ATTEMPT) continue;
-    if(clash(u)) continue;                               // ما يتكررش نفس السؤال في المحاولة
-    u.items.forEach(q=>{ seen.add(qKey(q)); chosen.push(q); });
-  }
-  // لو لسه فيه مكان، نكمّل بأسئلة مستقلة بس — من غير ما نفك أي مجموعة
-  if(chosen.length < PER_ATTEMPT){
-    for(const u of units){
-      if(chosen.length >= PER_ATTEMPT) break;
-      if(u.kind !== "single" || clash(u)) continue;
-      const q = u.items[0]; seen.add(qKey(q)); chosen.push(q);
-    }
-  }
-  return chosen.map(q=>{
+function toAttemptItems(list){
+  return list.map(q=>{
     const isEssay = q.type === "essay";
     const opts = isEssay ? [] : (q.o || []).map((t,j)=>({t, ok: j===q.a}));
     if(!isEssay) shuffle(opts);
     return {q:q.q, s:q.s, e:q.e || q.ma || "", type: isEssay ? "essay" : "mcq", opts,
             gid: q.gid ? String(q.gid) : "", stim: q.stim || "", ord: Number(q.ord)||0};
   });
+}
+function pickQuestions(){
+  const units = shuffle(buildUnits());
+  // مجموعة أكبر من المحاولة نفسها: تتدخل كاملة — مفيش تقسيم ولا إسقاط لأي سؤال من المصدر
+  const big = units.find(u=>u.items.length > PER_ATTEMPT);
+  if(big) return toAttemptItems(big.items);
+  const chosen = [], seen = new Set();
+  const clash = (u)=> u.items.some(q=>seen.has(qKey(q)));
+  // المرحلة ١: العشوائية في اختيار الوحدات، والمجموعة كاملة أو ما تدخلش، ومن غير تكرار نص
+  for(const u of units){
+    if(chosen.length >= PER_ATTEMPT) break;
+    if(chosen.length + u.items.length > PER_ATTEMPT) continue;
+    if(clash(u)) continue;
+    u.items.forEach(q=>{ seen.add(qKey(q)); chosen.push(q); });
+  }
+  // المرحلة ٢: لو لسه فيه مكان، التغطية أهم من منع تكرار النص — الوحدة كاملة برضه
+  for(const u of units){
+    if(chosen.length >= PER_ATTEMPT) break;
+    if(chosen.length + u.items.length > PER_ATTEMPT) continue;
+    u.items.forEach(q=>chosen.push(q));
+  }
+  return toAttemptItems(chosen);
+}
+function scoredCount(){
+  const n = picks.filter(p=>p.type !== "essay").length;
+  return n || mcqTotal || attempt.length;
 }
 
 function startQuiz(){
@@ -657,7 +664,7 @@ $("nextBtn").onclick = ()=>{
 
 /* ================= النتيجة ================= */
 function finish(){
-  const total = mcqTotal || attempt.length;
+  const total = scoredCount();
   const pct = Math.round(correct/total*100);
   const passed = pct >= PASS_PCT;
   $("rPct").textContent = ar(pct)+"%";
@@ -804,7 +811,7 @@ function drawCert(done){
   const W = cv.width, H = cv.height;
   const name = ($("nameCert").value||"").trim() || "الطالب";
   const school = ($("schoolCert").value||"").trim();
-  const totalQ = mcqTotal || attempt.length;
+  const totalQ = scoredCount();
   const pct = Math.round(correct/totalQ*100);
   const passed = pct >= PASS_PCT;
 
