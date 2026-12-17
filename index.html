@@ -153,6 +153,7 @@ footer b{color:var(--turq3);font-family:"Noto Kufi Arabic",sans-serif;font-size:
 .prov{margin:14px 0 0;padding:11px 14px;border-radius:14px;background:#FFF6DF;border:1px solid #EFD79A;color:#7A5A12;font-size:13px;line-height:1.75;font-weight:700;text-align:center}
 .stim{background:#F7FBF9;border:1px solid #CFE6DF;border-right:6px solid var(--turq2);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15.5px;line-height:1.95;color:var(--ink);white-space:pre-wrap}
 .revstim{margin:4px 0 8px;font-size:15px;background:#F3FAF7}
+.refnote{background:#FFF6DF;border:1px solid #EFD79A;border-radius:12px;padding:11px 14px;margin:0 0 14px;color:#7A5A12;font-size:13.5px;line-height:1.8;font-weight:700}
 </style>
 <style>
 /* ======================= تصميم v2 ======================= */
@@ -423,7 +424,8 @@ function sendResult(tag){
     p.answers = picks.map((pk,i)=>({
       n: i+1,
       type: pk.type || "mcq",
-      ok: pk.type === "essay" ? null : (pk.ok ? 1 : 0),
+      ok: (pk.type === "essay" || pk.type === "reference") ? null : (pk.ok ? 1 : 0),
+      ref: pk.type === "reference" ? 1 : 0,
       s: pk.s || "",
       t: (pk.q || "").slice(0,180),
       a: pk.type === "essay" ? String(pk.answer || "").slice(0,600) : ""
@@ -537,10 +539,11 @@ function buildUnits(){
 function toAttemptItems(list){
   return list.map(q=>{
     const isEssay = q.type === "essay";
-    const opts = isEssay ? [] : (q.o || []).map((t,j)=>({t, ok: j===q.a}));
-    if(!isEssay) shuffle(opts);
-    return {q:q.q, s:q.s, e:q.e || q.ma || "", type: isEssay ? "essay" : "mcq", opts,
-            gid: q.gid ? String(q.gid) : "", stim: q.stim || "", ord: Number(q.ord)||0};
+    const isRef = q.type === "reference";      // سؤال مرجعي: يتعرض في مكانه وبس، من غير تصحيح
+    const opts = (isEssay ? [] : (q.o || []).map((t,j)=>({t, ok: !isRef && j===q.a})));
+    if(!isEssay && !isRef) shuffle(opts);
+    return {q:q.q, s:q.s, e:q.e || q.ma || "", type: isEssay ? "essay" : (isRef ? "reference" : "mcq"), opts,
+            note: q.note || "", gid: q.gid ? String(q.gid) : "", stim: q.stim || "", ord: Number(q.ord)||0};
   });
 }
 function pickQuestions(){
@@ -566,7 +569,7 @@ function pickQuestions(){
   return toAttemptItems(chosen);
 }
 function scoredCount(){
-  const n = picks.filter(p=>p.type !== "essay").length;
+  const n = picks.filter(p=>p.type === "mcq").length;   // المقالي والمرجعي مش داخلين في الدرجة
   return n || mcqTotal || attempt.length;
 }
 
@@ -603,6 +606,23 @@ function renderQuestion(){
   const box = $("qOpts");
   box.innerHTML = "";
   essayText = "";
+  if(item.type === "reference"){
+    $("qTag").textContent = item.s + " — سؤال مرجعي (مش داخل في الدرجة)";
+    const note = document.createElement("div");
+    note.className = "refnote";
+    note.textContent = item.note || "السؤال ده معروض في مكانه للمراجعة بس: النص الأصلي مش متوفر في المصدر، فمفيش إجابة نموذجية معتمدة ومش محسوب في الدرجة.";
+    box.appendChild(note);
+    item.opts.forEach((o,i)=>{
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.innerHTML = '<span class="k">'+LETTERS[i]+'</span><span class="t"></span>';
+      b.querySelector(".t").textContent = o.t;
+      b.onclick = ()=>choose(i, b);
+      box.appendChild(b);
+    });
+    $("nextBtn").style.display = "block";     // مفيش إجابة مطلوبة
+    return;
+  }
   if(item.type === "essay"){
     $("qTag").textContent = item.s + " — سؤال مقالي";
     const ta = document.createElement("textarea");
@@ -644,7 +664,10 @@ function choose(i, btn){
 $("nextBtn").onclick = ()=>{
   sndTap();
   const item = attempt[idx];
-  if(item.type === "essay"){
+  if(item.type === "reference"){
+    answered = true;
+    picks.push({q:item.q, s:item.s, type:"reference", picked:(item.opts[sel] ? item.opts[sel].t : ""), ok:null, e:"", gid:item.gid, stim:item.stim});
+  } else if(item.type === "essay"){
     const txt = (($("essayBox") && $("essayBox").value) || "").trim();
     if(!txt){ $("pickHint").style.display = "block"; return; }
     answered = true;
@@ -681,15 +704,17 @@ function finish(){
 
   const rv = $("review");
   rv.innerHTML = "<h3>مراجعة الأسئلة — الإجابات والشرح</h3>";
-  const wrongCount = picks.filter(p=>p.type !== "essay" && !p.ok).length;
+  const wrongCount = picks.filter(p=>p.type === "mcq" && !p.ok).length;
   const essayCount = picks.filter(p=>p.type === "essay").length;
   const sum = document.createElement("p");
   sum.className = "revsum";
-  const mcqCount = picks.length - essayCount;
+  const mcqCount = picks.filter(p=>p.type === "mcq").length;
+  const refCount = picks.filter(p=>p.type === "reference").length;
   sum.textContent = (wrongCount === 0
     ? "كل إجابات الاختيار صح."
     : "غلطت في " + ar(wrongCount) + " سؤال اختيار من " + ar(mcqCount) + ".")
     + (essayCount ? " وفيه " + ar(essayCount) + " سؤال مقالي تحت بإجابتك والإجابة النموذجية للمقارنة (المقالي مش داخل في الدرجة)." : "")
+    + (refCount ? " وفيه " + ar(refCount) + " سؤال مرجعي معروض زي ما هو في المصدر من غير تصحيح (مش داخل في الدرجة)." : "")
     + (wrongCount ? " الأسئلة الغلط وإجاباتها الصح وشرحها تحت." : "");
   rv.appendChild(sum);
   picks.forEach((p,i)=>{
@@ -699,6 +724,17 @@ function finish(){
       st.className = "stim revstim";
       st.textContent = p.stim;
       rv.appendChild(st);
+    }
+    if(p.type === "reference"){
+      d.className = "rev essay";
+      const qs = document.createElement("span"); qs.className="q"; qs.textContent = ar(i+1)+". "+p.q;
+      const tg = document.createElement("span"); tg.className = "tag es"; tg.textContent = "مرجعي — مش داخل في الدرجة";
+      d.appendChild(qs); d.appendChild(tg);
+      if(p.picked){ const mine = document.createElement("div"); mine.className="w"; mine.textContent = "إجابتك: " + p.picked; d.appendChild(mine); }
+      const nt = document.createElement("div"); nt.className="a"; nt.textContent = "مفيش إجابة نموذجية معتمدة — النص الأصلي مش متوفر في المصدر.";
+      d.appendChild(nt);
+      rv.appendChild(d);
+      return;
     }
     if(p.type === "essay"){
       d.className = "rev essay";
